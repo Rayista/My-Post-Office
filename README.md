@@ -18,7 +18,7 @@
 
 ## 简体中文
 
-**我的邮电局** 是一个纯静态的网点信息与邮戳记录页面，直接由 HTML、CSS、JavaScript 写成，无第三方依赖、无需构建，也不需要服务器。页面数据来自同目录下的三个数据文件，由维护者手动更新；个人收藏、日戳与设置保存在浏览器本地。
+**我的邮电局** 是一个纯静态的网点信息与邮戳记录页面，直接由 HTML、CSS、JavaScript 写成，无第三方依赖、无需构建，也不需要服务器。页面数据来自 `data/` 目录下的三个数据文件，由维护者手动更新；个人收藏、日戳与设置保存在浏览器本地。
 
 ### 功能
 
@@ -34,18 +34,18 @@
 
 | 文件 | 说明 |
 | --- | --- |
-| `docs/index.html` | 单文件页面，包含全部样式与交互逻辑 |
-| `docs/data.json` | 数据概况、时间线、累计新增/撤销记录与信息变更汇总；页面启动时读取 |
-| `docs/sites.json` | 全部网点数据；打开「全部网点」或导出时加载 |
-| `docs/changes.json` | 累计信息变更明细；查看变更记录时加载 |
+| `index.html` | 单文件页面，包含全部样式与交互逻辑 |
+| `data/data.json` | 数据概况、时间线、累计新增/撤销记录与信息变更汇总；页面启动时读取 |
+| `data/sites.json` | 全部网点数据；打开「全部网点」或导出时加载 |
+| `data/changes.json` | 累计信息变更明细；查看变更记录时加载 |
 
-三个数据文件需与 `index.html` 放在同一目录，文件名保持不变。
+三个数据文件统一放在 `data/` 目录，文件名保持不变。
 
 ### 更新数据
 
 1. 准备好最新的 `data.json`、`sites.json`、`changes.json`。
-2. 覆盖 `docs/` 下的同名文件，`index.html` 不需要修改。
-3. 提交并推送 `docs/`，或直接上传覆盖同名文件。
+2. 覆盖 `data/` 下的同名文件，`index.html` 不需要修改。
+3. 提交并推送这三个文件，或直接上传覆盖同名文件。
 4. 上传或推送后刷新页面；如浏览器有缓存，可强制刷新。
 
 ### 项目结构
@@ -53,11 +53,11 @@
 ```text
 .
 ├─ README.md
-└─ docs/
-   ├─ index.html        # 单文件页面（原生 HTML / CSS / JS）
-   ├─ data.json         # 概况、时间线与汇总数据
-   ├─ sites.json        # 全部网点数据
-   └─ changes.json      # 累计信息变更明细
+├─ index.html          # 单文件页面（原生 HTML / CSS / JS）
+└─ data/
+   ├─ data.json        # 概况、时间线与汇总数据
+   ├─ sites.json       # 全部网点数据
+   └─ changes.json     # 累计信息变更明细
 ```
 
 ### 数据与备份
@@ -81,7 +81,7 @@
 
 ## 繁體中文
 
-**我的郵電局** 是一個純靜態的據點資訊與郵戳紀錄頁面，直接以 HTML、CSS、JavaScript 撰寫，無第三方依賴、無需建置，也不需要伺服器。頁面資料來自同目錄下的三個資料檔案，由維護者手動更新；個人收藏、郵戳與設定儲存在瀏覽器本機。
+**我的郵電局** 是一個純靜態的據點資訊與郵戳紀錄頁面，直接以 HTML、CSS、JavaScript 撰寫，無第三方依賴、無需建置，也不需要伺服器。頁面資料來自 `data/` 目錄下的三個資料檔案，由維護者手動更新；個人收藏、郵戳與設定儲存在瀏覽器本機。
 
 ### 功能
 
@@ -97,18 +97,18 @@
 
 | 檔案 | 說明 |
 | --- | --- |
-| `docs/index.html` | 單一檔案頁面，包含全部樣式與互動邏輯 |
-| `docs/data.json` | 資料概況、時間線、累計新增/撤銷紀錄與資訊變更彙總；頁面啟動時讀取 |
-| `docs/sites.json` | 全部郵局資料；開啟「全部郵局」或匯出時載入 |
-| `docs/changes.json` | 累計資訊變更明細；查看變更紀錄時載入 |
+| `index.html` | 單一檔案頁面，包含全部樣式與互動邏輯 |
+| `data/data.json` | 資料概況、時間線、累計新增/撤銷紀錄與資訊變更彙總；頁面啟動時讀取 |
+| `data/sites.json` | 全部郵局資料；開啟「全部郵局」或匯出時載入 |
+| `data/changes.json` | 累計資訊變更明細；查看變更紀錄時載入 |
 
-三個資料檔案需與 `index.html` 放在同一目錄，檔名保持不變。
+三個資料檔案統一放在 `data/` 目錄，檔名保持不變。
 
 ### 更新資料
 
 1. 準備好最新的 `data.json`、`sites.json`、`changes.json`。
-2. 覆蓋 `docs/` 下的同名檔案，`index.html` 不需要修改。
-3. 提交並推送 `docs/`，或直接上傳覆蓋同名檔案。
+2. 覆蓋 `data/` 下的同名檔案，`index.html` 不需要修改。
+3. 提交並推送這三個檔案，或直接上傳覆蓋同名檔案。
 4. 上傳或推送後重新整理頁面；若瀏覽器有快取，可強制重新整理。
 
 ### 專案結構
@@ -116,11 +116,11 @@
 ```text
 .
 ├─ README.md
-└─ docs/
-   ├─ index.html        # 單一檔案頁面（原生 HTML / CSS / JS）
-   ├─ data.json         # 概況、時間線與彙總資料
-   ├─ sites.json        # 全部郵局資料
-   └─ changes.json      # 累計資訊變更明細
+├─ index.html          # 單一檔案頁面（原生 HTML / CSS / JS）
+└─ data/
+   ├─ data.json        # 概況、時間線與彙總資料
+   ├─ sites.json       # 全部郵局資料
+   └─ changes.json     # 累計資訊變更明細
 ```
 
 ### 資料與備份
@@ -144,7 +144,7 @@
 
 ## 日本語
 
-**私の郵便局（My Post Office）** は、HTML・CSS・JavaScript だけで作られた静的な拠点情報・スタンプ記録ページです。外部ライブラリやビルドは不要で、サーバーも使いません。ページのデータは同じディレクトリにある 3 つのデータファイルから読み込み、管理者が手動で更新します。お気に入り、スタンプ、設定などの個人データはブラウザのローカルストレージに保存されます。
+**私の郵便局（My Post Office）** は、HTML・CSS・JavaScript だけで作られた静的な拠点情報・スタンプ記録ページです。外部ライブラリやビルドは不要で、サーバーも使いません。ページのデータは `data/` ディレクトリにある 3 つのデータファイルから読み込み、管理者が手動で更新します。お気に入り、スタンプ、設定などの個人データはブラウザのローカルストレージに保存されます。
 
 ### 主な機能
 
@@ -160,18 +160,18 @@
 
 | ファイル | 説明 |
 | --- | --- |
-| `docs/index.html` | 単一ファイルのページ。スタイルと動作をすべて含む |
-| `docs/data.json` | 概要、タイムライン、累計新設/廃止、変更集計。ページ起動時に読み込む |
-| `docs/sites.json` | すべての郵便局データ。「すべての郵便局」を開くときやエクスポート時に読み込む |
-| `docs/changes.json` | 累計情報変更の明細。変更履歴を表示するときに読み込む |
+| `index.html` | 単一ファイルのページ。スタイルと動作をすべて含む |
+| `data/data.json` | 概要、タイムライン、累計新設/廃止、変更集計。ページ起動時に読み込む |
+| `data/sites.json` | すべての郵便局データ。「すべての郵便局」を開くときやエクスポート時に読み込む |
+| `data/changes.json` | 累計情報変更の明細。変更履歴を表示するときに読み込む |
 
-3 つのデータファイルは `index.html` と同じディレクトリに置き、ファイル名は変えないでください。
+3 つのデータファイルは `data/` ディレクトリに置いてください。ファイル名は変えないでください。
 
 ### データの更新
 
 1. 最新の `data.json`、`sites.json`、`changes.json` を用意します。
-2. `docs/` にある同名ファイルを上書きします。`index.html` の変更は不要です。
-3. `docs/` をコミットしてプッシュするか、同名ファイルを直接アップロードして上書きします。
+2. `data/` にある同名ファイルを上書きします。`index.html` の変更は不要です。
+3. 3 つのファイルをコミットしてプッシュするか、同名ファイルを直接アップロードして上書きします。
 4. アップロードまたはプッシュ後、ページを再読み込みします。キャッシュが残る場合はスーパーリロードしてください。
 
 ### プロジェクト構成
@@ -179,11 +179,11 @@
 ```text
 .
 ├─ README.md
-└─ docs/
-   ├─ index.html        # 単一ファイルのページ（素の HTML / CSS / JS）
-   ├─ data.json         # 概要、タイムライン、集計データ
-   ├─ sites.json        # すべての郵便局データ
-   └─ changes.json      # 累計情報変更の明細
+├─ index.html          # 単一ファイルのページ（素の HTML / CSS / JS）
+└─ data/
+   ├─ data.json        # 概要、タイムライン、集計データ
+   ├─ sites.json       # すべての郵便局データ
+   └─ changes.json     # 累計情報変更の明細
 ```
 
 ### データとバックアップ
@@ -207,7 +207,7 @@
 
 ## English
 
-**My Post Office** is a static website for browsing post office information, tracking visits, and recording postmarks. It is written in plain HTML, CSS, and JavaScript with no third-party dependencies, no build step, and no server. Page data comes from three files in the same directory, updated manually by the repository owner; personal favorites, postmarks, and settings are stored locally in the browser.
+**My Post Office** is a static website for browsing post office information, tracking visits, and recording postmarks. It is written in plain HTML, CSS, and JavaScript with no third-party dependencies, no build step, and no server. Page data comes from three files in the `data/` directory, updated manually by the repository owner; personal favorites, postmarks, and settings are stored locally in the browser.
 
 ### Features
 
@@ -223,18 +223,18 @@
 
 | File | Description |
 | --- | --- |
-| `docs/index.html` | Single-file page containing all styles and interaction logic |
-| `docs/data.json` | Summary, timeline, added/removed records, and change aggregate; loaded on startup |
-| `docs/sites.json` | All office data; loaded when opening All offices or exporting |
-| `docs/changes.json` | Cumulative change details; loaded when viewing change history |
+| `index.html` | Single-file page containing all styles and interaction logic |
+| `data/data.json` | Summary, timeline, added/removed records, and change aggregate; loaded on startup |
+| `data/sites.json` | All office data; loaded when opening All offices or exporting |
+| `data/changes.json` | Cumulative change details; loaded when viewing change history |
 
-Keep all three data files in the same directory as `index.html` and do not rename them.
+Place the three data files in the `data/` directory and keep their filenames unchanged.
 
 ### Updating data
 
 1. Prepare the latest `data.json`, `sites.json`, and `changes.json`.
-2. Overwrite the files with the same names under `docs/`. `index.html` does not need to change.
-3. Commit and push `docs/`, or upload and overwrite the files directly.
+2. Overwrite the same-named files under `data/`. `index.html` does not need to change.
+3. Commit and push the three files, or upload and overwrite them directly.
 4. Reload the page after uploading or pushing. Hard-refresh if the browser has cached old data.
 
 ### Project layout
@@ -242,11 +242,11 @@ Keep all three data files in the same directory as `index.html` and do not renam
 ```text
 .
 ├─ README.md
-└─ docs/
-   ├─ index.html        # single-file page (vanilla HTML / CSS / JS)
-   ├─ data.json         # summary, timeline and aggregate data
-   ├─ sites.json        # all office data
-   └─ changes.json      # cumulative change details
+├─ index.html          # single-file page (vanilla HTML / CSS / JS)
+└─ data/
+   ├─ data.json        # summary, timeline and aggregate data
+   ├─ sites.json       # all office data
+   └─ changes.json     # cumulative change details
 ```
 
 ### Data and backup
