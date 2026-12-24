@@ -1202,7 +1202,7 @@ const I18N = {
     "已导出个人数据（{f} 条收藏 / {m} 个手动网点 / {s} 枚日戳）": "已匯出個人資料（{f} 條收藏 / {m} 個手動郵局 / {s} 枚郵戳）",
     "这是全部网点数据": "這是全部郵局資料",
     "这不是个人数据文件": "這不是個人資料檔案",
-    "无法读取 data.json（{e}）。请通过网页服务器访问，并确认数据文件与页面在同一目录。": "無法讀取 data.json（{e}）。請透過網頁伺服器存取，並確認資料檔案與頁面位於同一目錄。",
+    "无法读取 data/data.json（{e}）。请确认数据文件位于 data/ 目录。": "無法讀取 data/data.json（{e}）。請確認資料檔案位於 data/ 目錄。",
     "省份分布 Top 10": "省份分布 Top 10",
     "已跑网点": "已跑郵局",
     "加载失败": "載入失敗",
@@ -1536,7 +1536,7 @@ const I18N = {
     "已导出个人数据（{f} 条收藏 / {m} 个手动网点 / {s} 枚日戳）": "Exported personal data ({f} favorites / {m} manual offices / {s} postmarks)",
     "这是全部网点数据": "This is an all-offices data file",
     "这不是个人数据文件": "Not a personal data file",
-    "无法读取 data.json（{e}）。请通过网页服务器访问，并确认数据文件与页面在同一目录。": "Cannot read data.json ({e}). Serve this page over HTTP and keep the data files in the same folder as the page.",
+    "无法读取 data.json（{e}）。请通过网页服务器访问，并确认数据文件与页面在同一目录。": "Cannot read data/data.json ({e}). Make sure the data files are in the data/ folder.",
     "省份分布 Top 10": "Top 10 provinces",
     "已跑网点": "Visited offices",
     "加载失败": "Failed to load",
@@ -1870,7 +1870,7 @@ const I18N = {
     "已导出个人数据（{f} 条收藏 / {m} 个手动网点 / {s} 枚日戳）": "個人データをエクスポートしました（お気に入り {f} / 手動登録 {m} / スタンプ {s}）",
     "这是全部网点数据": "全郵便局データのファイルです",
     "这不是个人数据文件": "個人データファイルではありません",
-    "无法读取 data.json（{e}）。请通过网页服务器访问，并确认数据文件与页面在同一目录。": "data.json を読み込めません（{e}）。HTTP サーバー経由でアクセスし、データファイルがページと同じディレクトリにあることを確認してください。",
+    "无法读取 data.json（{e}）。请通过网页服务器访问，并确认数据文件与页面在同一目录。": "data/data.json を読み込めません（{e}）。データファイルが data/ ディレクトリにあることを確認してください。",
     "省份分布 Top 10": "省別 Top 10",
     "已跑网点": "訪問済み郵便局",
     "加载失败": "読み込みに失敗しました",
@@ -3251,7 +3251,7 @@ function decodeChanges(payload) {
 function loadSites() {
   if (state.sites) return Promise.resolve(state.sites);
   if (!state.sitesPromise) {
-    state.sitesPromise = fetchJson("sites.json")
+    state.sitesPromise = fetchJson("data/sites.json")
       .then((payload) => {
         state.sites = decodeSites(payload);
         state.sitesFailed = false;
@@ -3277,7 +3277,7 @@ function loadSites() {
 function loadChanges() {
   if (state.changes) return Promise.resolve(state.changes);
   if (!state.changesPromise) {
-    state.changesPromise = fetchJson("changes.json")
+    state.changesPromise = fetchJson("data/changes.json")
       .then((payload) => {
         state.changes = decodeChanges(payload);
         state.regionCache = {};
@@ -5622,7 +5622,7 @@ async function init() {
     state.favorites = loadFavorites();
     state.manualSites = loadManualSites();
     state.siteMeta = loadSiteMeta();
-    const data = await fetchJson("data.json");
+    const data = await fetchJson("data/data.json");
     state.data = data;
 
     (data.added || []).forEach((item) => {
