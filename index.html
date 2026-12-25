@@ -347,6 +347,7 @@ tbody tr.row-link:focus{outline:2px solid var(--mdc-theme-primary);outline-offse
 .pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.9}
 .pill-active,.pill-normal{background:var(--mdc-primary-tint);color:var(--mdc-theme-primary)}
 .pill-revoked,.pill-paused{background:var(--mdc-orange-tint);color:var(--mdc-orange-text)}
+.pill-break{background:var(--mdc-amber-tint);color:var(--mdc-amber-text)}
 .pill-restored{background:var(--mdc-blue-tint);color:var(--mdc-blue-text)}
 .pill-sev-high{background:var(--mdc-orange-tint);color:var(--mdc-orange-text)}
 .pill-sev-mid{background:var(--mdc-amber-tint);color:var(--mdc-amber-text)}
@@ -1211,6 +1212,11 @@ const I18N = {
     "省份分布 · 累计新增": "省份分布 · 累計新增",
     "省份分布 · 累计撤销": "省份分布 · 累計撤銷",
     "在 GitHub 查看": "在 GitHub 檢視",
+    "今天": "今天",
+    "休息": "休息",
+    "休息中": "休息中",
+    "今日不营业": "今日不營業",
+    "今日营业时间：{h}": "今日營業時間：{h}",
   },
   "en": {
     "金融业务": "Financial services",
@@ -1545,6 +1551,11 @@ const I18N = {
     "省份分布 · 累计新增": "Provinces · Added",
     "省份分布 · 累计撤销": "Provinces · Removed",
     "在 GitHub 查看": "View on GitHub",
+    "今天": "Today",
+    "休息": "Closed",
+    "休息中": "On break",
+    "今日不营业": "Closed today",
+    "今日营业时间：{h}": "Today's hours: {h}",
   },
   "ja": {
     "金融业务": "金融業務",
@@ -1879,6 +1890,11 @@ const I18N = {
     "省份分布 · 累计新增": "省別・累計新設",
     "省份分布 · 累计撤销": "省別・累計廃止",
     "在 GitHub 查看": "GitHub で見る",
+    "今天": "今日",
+    "休息": "休業",
+    "休息中": "休憩中",
+    "今日不营业": "本日休業",
+    "今日营业时间：{h}": "本日の営業時間：{h}",
   },
 };
 
@@ -2191,12 +2207,132 @@ function statusGroup(status) {
   return "normal";
 }
 
-function latestWeekdayIndex() {
-  const dateStr = (state.data && state.data.meta && state.data.meta.latest_date) || "";
-  const parts = dateStr.split("-").map(Number);
-  if (parts.length !== 3 || !parts[0]) return -1;
-  const day = new Date(parts[0], parts[1] - 1, parts[2]).getDay();
-  return (day + 6) % 7; // 0=周一
+function todayWeekdayIndex(now) {
+  const d = now instanceof Date ? now : new Date();
+  return (d.getDay() + 6) % 7; // 0=周一
+}
+
+function dateKeyOf(d) {
+  const p = (n) => String(n).padStart(2, "0");
+  return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
+}
+
+function parseWeekdaySet(prefix) {
+  const map = { "一": 0, "二": 1, "三": 2, "四": 3, "五": 4, "六": 5, "日": 6, "天": 6 };
+  const set = new Set();
+  const re = /周([一二三四五六日天])(?:\s*(?:至|到|~|～|-)\s*(?:周)?([一二三四五六日天]))?/g;
+  let m;
+  while ((m = re.exec(prefix))) {
+    const a = map[m[1]];
+    const b = m[2] !== undefined ? map[m[2]] : a;
+    if (a === undefined || b === undefined) continue;
+    if (a <= b) {
+      for (let i = a; i <= b; i++) set.add(i);
+    } else {
+      for (let i = a; i < 7; i++) set.add(i);
+      for (let i = 0; i <= b; i++) set.add(i);
+    }
+  }
+  return set;
+}
+
+function extractTimeRanges(text) {
+  const ranges = [];
+  const re = /(\d{1,2})\s*[:：]\s*(\d{2})\s*[-–—~～至]\s*(\d{1,2})\s*[:：]\s*(\d{2})/g;
+  let m;
+  while ((m = re.exec(text))) {
+    const sh = Number(m[1]), sm = Number(m[2]), eh = Number(m[3]), em = Number(m[4]);
+    if (sh > 24 || eh > 24 || sm > 59 || em > 59) continue;
+    const start = sh * 60 + sm;
+    const end = eh * 60 + em;
+    if (end <= start) continue;
+    ranges.push([start, end]);
+  }
+  return ranges;
+}
+
+function parseTodayRanges(text, weekdayIdx) {
+  const raw = String(text || "").trim();
+  if (!raw || raw === "休息" || raw === "-") return [];
+  const defaults = [];
+  const specifics = [];
+  raw.split(/[,，;；]/).forEach((seg) => {
+    const ranges = extractTimeRanges(seg);
+    if (!ranges.length) return;
+    const firstDigit = seg.search(/\d/);
+    const prefix = firstDigit > 0 ? seg.slice(0, firstDigit) : "";
+    if (prefix.indexOf("周") >= 0) {
+      if (parseWeekdaySet(prefix).has(weekdayIdx)) specifics.push(...ranges);
+    } else {
+      defaults.push(...ranges);
+    }
+  });
+  return specifics.length ? specifics : defaults;
+}
+
+function isSuspendedOn(site, dateKey) {
+  const z = String(site.ztstop || "").trim().slice(0, 10);
+  const h = String(site.hfstart || "").trim().slice(0, 10);
+  if (z && h) return dateKey >= z && dateKey < h;
+  if (z) return dateKey >= z;
+  const label = splitStatus(site.suspension_status).label;
+  if (label.indexOf("计划暂停") === 0) return false;
+  if (label.indexOf("暂停") === 0) return true;
+  return false;
+}
+
+function formatMinutes(minutes) {
+  return String(Math.floor(minutes / 60)).padStart(2, "0") + ":" + String(minutes % 60).padStart(2, "0");
+}
+
+function siteStatusInfo(site, now) {
+  const d = now instanceof Date ? now : new Date();
+  const weekdayIdx = todayWeekdayIndex(d);
+  const minute = d.getHours() * 60 + d.getMinutes();
+  const weekly = Array.isArray(site.weekly) ? site.weekly : [];
+  const rawStatus = String(site.suspension_status || "");
+  const st = splitStatus(rawStatus);
+
+  // 没有完整一周营业时间时（如缺失快照数据的收藏），退回原状态文字
+  if (weekly.length < 7) {
+    const oldGroup = statusGroup(rawStatus);
+    return {
+      group: oldGroup === "paused" ? "paused" : "open",
+      label: localizeStatusText(st.label),
+      sub: st.detail ? translateRange(st.detail) : "",
+      title: localizeStatusText(rawStatus),
+      cls: statusClass(st.label),
+    };
+  }
+
+  const todayText = String(weekly[weekdayIdx] || "").trim();
+  const ranges = parseTodayRanges(todayText, weekdayIdx);
+  const hoursText = ranges.length ? ranges.map(([s, e]) => formatMinutes(s) + "-" + formatMinutes(e)).join(" ") : L("休息");
+  const title = L("今日营业时间：{h}", { h: hoursText });
+
+  if (isSuspendedOn(site, dateKeyOf(d))) {
+    const rawText = localizeStatusText(rawStatus);
+    return {
+      group: "paused",
+      label: L("暂停营业"),
+      sub: st.detail ? translateRange(st.detail) : "",
+      title: rawText || L("暂停营业"),
+    };
+  }
+  if (!ranges.length) {
+    return { group: "closed", label: L("今日不营业"), sub: "", title };
+  }
+  if (ranges.some(([s, e]) => minute >= s && minute < e)) {
+    return { group: "open", label: L("正常营业"), sub: "", title };
+  }
+  return { group: "break", label: L("休息中"), sub: "", title };
+}
+
+function statusPillClass(info) {
+  if (info && info.cls) return info.cls;
+  if (info && info.group === "open") return "pill-normal";
+  if (info && info.group === "break") return "pill-break";
+  return "pill-paused";
 }
 
 function debounceRender(delay = 90) {
@@ -3459,7 +3595,7 @@ function filterAllSites(ts) {
   if (ts.province) rows = rows.filter((s) => s.province === ts.province);
   if (ts.city) rows = rows.filter((s) => s.cities === ts.city);
   if (ts.county) rows = rows.filter((s) => s.county === ts.county);
-  if (ts.status) rows = rows.filter((s) => statusGroup(s.suspension_status) === ts.status);
+  if (ts.status) rows = rows.filter((s) => siteStatusInfo(s).group === ts.status);
   if (ts.finance) rows = rows.filter((s) => (s.flagjr || "") === ts.finance);
   if (ts.stamp) rows = rows.filter((s) => matchesStampFilter(siteKeyOf(s), ts.stamp));
 
@@ -3673,7 +3809,7 @@ function renderToolbar() {
   if (tab === "all") {
     const scopeOpts = optionsHtml(SITE_SEARCH_SCOPES, ts.searchBy || "name");
     const statusOpts = optionsHtml([
-      ["", "全部营业状态"], ["normal", "正常营业"], ["paused", "暂停营业"], ["restored", "已恢复营业"],
+      ["", "全部营业状态"], ["open", "正常营业"], ["break", "休息中"], ["closed", "今日不营业"], ["paused", "暂停营业"],
     ], ts.status);
     const financeOpts = optionsHtml([
       ["", "全部"], ["是", "是（办理）"], ["否", "否（不办理）"],
@@ -3974,7 +4110,7 @@ function buildTableHtml(tab, pageRows, ts) {
 
   if (tab === "all") {
     const body = pageRows.map((s) => {
-      const st = splitStatus(s.suspension_status);
+      const status = siteStatusInfo(s);
       const fav = state.favorites[siteKeyOf(s)];
       const star = fav ? `<span class="fav-star" title="${esc(fav.category === "visited" ? L("已收藏 · 已前往") : L("已收藏 · 即将前往"))}">★</span>` : "";
       const address = s.address || "—";
@@ -3989,8 +4125,8 @@ function buildTableHtml(tab, pageRows, ts) {
         <td><span class="muted" style="font-size:12.5px">${esc(localizeBusinessDays(s.business_days) || "—")}</span></td>
         <td>
           <div class="status-cell">
-            <span class="pill ${statusClass(st.label)}" title="${esc(localizeStatusText(s.suspension_status) || "")}">${esc(localizeStatusText(st.label))}</span>
-            ${st.detail ? `<span class="status-sub">${esc(translateRange(st.detail))}</span>` : ""}
+            <span class="pill ${statusPillClass(status)}" title="${esc(status.title || "")}">${esc(status.label)}</span>
+            ${status.sub ? `<span class="status-sub">${esc(status.sub)}</span>` : ""}
           </div>
         </td>
       </tr>`;
@@ -4842,20 +4978,21 @@ function openSiteModalForSite(site, index, missing) {
   const meta = getSiteMeta(key);
   const added = findLedgerMatch(state.addedByKey, key);
   const revoked = findLedgerMatch(state.revokedByKey, key);
-  const st = splitStatus(site.suspension_status);
-  const todayIdx = latestWeekdayIndex();
+  const status = siteStatusInfo(site);
+  const todayIdx = todayWeekdayIndex();
 
   const weekly = Array.isArray(site.weekly) ? site.weekly : [];
   const weekHtml = WEEKDAYS.map((day, i) => {
-    const hours = weekly[i] || "—";
+    const rawHours = String(weekly[i] || "").trim();
+    const hours = rawHours ? (rawHours === "休息" ? L("休息") : rawHours) : "—";
     return `<div class="week-day${i === todayIdx ? " today" : ""}">
-      <div class="d"><span>${esc(L(day))}</span>${i === todayIdx ? `<span>${esc(L("当日"))}</span>` : ""}</div>
+      <div class="d"><span>${esc(L(day))}</span>${i === todayIdx ? `<span>${esc(L("今天"))}</span>` : ""}</div>
       <div class="h">${esc(hours)}</div>
     </div>`;
   }).join("");
 
   const tags = [
-    manual ? `<span class="tag manual">${esc(L("手动新增"))}</span>` : `<span class="pill ${statusClass(st.label)}">${esc(localizeStatusText(st.label))}</span>`,
+    manual ? `<span class="tag manual">${esc(L("手动新增"))}</span>` : `<span class="pill ${statusPillClass(status)}" title="${esc(status.title || "")}">${esc(status.label)}</span>`,
     ...(manual ? [] : [`<span class="tag">${esc(L("金融业务：{v}", { v: L(site.flagjr === "是" ? "是" : "否") }))}</span>`]),
   ];
   if (!manual) {
@@ -4895,7 +5032,7 @@ function openSiteModalForSite(site, index, missing) {
         </div>
         <div class="info-item">
           <div class="k">${esc(L("营业状态"))}</div>
-          <div class="v">${esc(localizeStatusText(site.suspension_status) || "—")}</div>
+          <div class="v" title="${esc(status.title || "")}">${esc(status.label)}</div>
         </div>
         <div class="info-item">
           <div class="k">${esc(L("暂停营业开始日期"))}</div>
