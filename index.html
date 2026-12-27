@@ -200,6 +200,17 @@ main{padding-top:24px;padding-bottom:8px}
 .prov-track{display:block;height:4px;border-radius:2px;background:rgba(0,0,0,.08);overflow:hidden}
 .prov-fill{display:block;height:100%;border-radius:2px}
 .prov-count{text-align:right;color:var(--mdc-text-medium);font-variant-numeric:tabular-nums}
+.prov-row.prov-toggle{
+  width:100%;margin:0;border:0;background:transparent;font:inherit;font-size:12.5px;
+  text-align:left;cursor:pointer;border-radius:4px;
+  transition:background-color 150ms var(--ease);
+}
+.prov-row.prov-toggle:hover{background:rgba(0,0,0,.05)}
+.prov-row.prov-toggle:focus-visible{outline:2px solid var(--mdc-theme-primary);outline-offset:-2px}
+.prov-expand-hint{color:var(--mdc-theme-primary);font-size:12px;font-weight:500;white-space:nowrap;justify-self:start}
+.prov-expand-hint::after{content:" ›";font-size:13px}
+.prov-row.prov-collapse{grid-template-columns:1fr;justify-items:center;padding:7px 0;color:var(--mdc-theme-primary);font-weight:500}
+.prov-collapse-text::after{content:" ↑";font-size:11px}
 
 /* ============================================================
    Data table card + MD2 tabs
@@ -287,6 +298,9 @@ main{padding-top:24px;padding-bottom:8px}
 .select-field.is-disabled .sf-label{color:var(--mdc-text-disabled)}
 .toolbar .btn-reset{height:40px;margin-top:4px;flex:0 0 auto}
 .toolbar .toolbar-btn{height:40px;margin-top:4px;flex:0 0 auto;letter-spacing:.04em}
+.sort-control{display:inline-flex;align-items:flex-start;gap:8px;flex:0 0 auto}
+.toolbar .sort-dir-btn{height:48px;margin-top:0;padding:0 12px;gap:5px;font-size:12.5px;letter-spacing:.02em;flex:0 0 auto;white-space:nowrap}
+.sort-dir-icon{font-size:13px;line-height:1}
 
 /* ---------- MD2 buttons ---------- */
 .btn{
@@ -507,6 +521,7 @@ tbody tr.row-link:focus{outline:2px solid var(--mdc-theme-primary);outline-offse
   color:var(--mdc-amber-text);background:var(--mdc-amber-tint);border-radius:4px;
   padding:1px 5px;margin-right:5px;vertical-align:1px;
 }
+.site-name .manual-status-pill{margin-right:5px;vertical-align:1px}
 .meta-input-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .meta-input{
   flex:1;min-width:200px;height:40px;padding:0 10px;border:1px solid var(--mdc-outline);border-radius:4px;
@@ -705,8 +720,10 @@ footer .dot-sep{margin:0 6px;opacity:.5}
   .text-field{flex:1 1 100%;min-width:0;max-width:none}
   .select-field{flex:1 1 calc(50% - 4px);min-width:0}
   .select-field:has(#countySelect),
-  .select-field:has(#sortSelect),
   .select-field:has(#searchBySelect){flex-basis:100%}
+  .sort-control{flex:1 1 100%}
+  .sort-control .select-field{flex:1 1 auto;min-width:0}
+  .sort-control .sf-select{width:100%;max-width:none}
   .sf-select{width:100%;max-width:none}
   .fav-label{flex:0 0 100%;padding-top:0}
   .fav-footer{padding-left:0}
@@ -836,6 +853,13 @@ footer .dot-sep{margin:0 6px;opacity:.5}
           <div class="form-field">
             <label for="mZipcode" data-i18n="邮编">邮编</label>
             <input class="form-input" id="mZipcode" type="text" maxlength="12" placeholder="可选" data-i18n-placeholder="可选" autocomplete="off">
+          </div>
+          <div class="form-field">
+            <label for="mStatus" data-i18n="营业状态">营业状态</label>
+            <select class="form-select" id="mStatus">
+              <option value="active" data-i18n="正常营业">正常营业</option>
+              <option value="revoked" data-i18n="已撤销">已撤销</option>
+            </select>
           </div>
           <div class="form-field full">
             <label for="mAddress" data-i18n="地址">地址</label>
@@ -1176,6 +1200,14 @@ const I18N = {
     "该网点已不在当前快照中。": "該郵局已不在目前快照中。",
     "未知网点": "未知郵局",
     "手动新增": "手動新增",
+    "来源": "來源",
+    "全部来源": "全部來源",
+    "普通网点": "一般郵局",
+    "正序": "正序",
+    "倒序": "倒序",
+    "切换排序方向": "切換排序方向",
+    "展开全部": "展開全部",
+    "收起": "收起",
     "金融业务：{v}": "金融業務：{v}",
     "累计新增 · {d}": "累計新增 · {d}",
     "累计撤销 · {d}": "累計撤銷 · {d}",
@@ -1527,6 +1559,14 @@ const I18N = {
     "该网点已不在当前快照中。": "This office is no longer in the current snapshot.",
     "未知网点": "Unknown office",
     "手动新增": "Manual entry",
+    "来源": "Source",
+    "全部来源": "All sources",
+    "普通网点": "Regular sites",
+    "正序": "Ascending",
+    "倒序": "Descending",
+    "切换排序方向": "Toggle sort direction",
+    "展开全部": "Show all",
+    "收起": "Collapse",
     "金融业务：{v}": "Financial services: {v}",
     "累计新增 · {d}": "Added · {d}",
     "累计撤销 · {d}": "Removed · {d}",
@@ -1878,6 +1918,14 @@ const I18N = {
     "该网点已不在当前快照中。": "この郵便局は現在のスナップショットにありません。",
     "未知网点": "不明な郵便局",
     "手动新增": "手動登録",
+    "来源": "出典",
+    "全部来源": "すべての出典",
+    "普通网点": "通常の郵便局",
+    "正序": "昇順",
+    "倒序": "降順",
+    "切换排序方向": "並び順を切り替え",
+    "展开全部": "すべて表示",
+    "收起": "折りたたむ",
     "金融业务：{v}": "金融業務：{v}",
     "累计新增 · {d}": "累計新設 · {d}",
     "累计撤销 · {d}": "累計廃止 · {d}",
@@ -2157,6 +2205,7 @@ const state = {
   addedByKey: new Map(),
   revokedByKey: new Map(),
   regionCache: {},
+  provinceExpanded: {},
   siteIndexByKey: null,
   settings: null,
   favorites: {},
@@ -2166,11 +2215,11 @@ const state = {
   modalSite: null,
   stampEditing: null,
   tabs: {
-    all: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", finance: "", stamp: "", sort: "default" },
-    fav: { page: 1, pageSize: 12, search: "", searchBy: "name", category: "", stamp: "", sort: "updated_desc" },
-    manual: { page: 1, pageSize: 12, search: "", searchBy: "name", stamp: "", sort: "recent" },
-    added: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date_desc" },
-    revoked: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date_desc" },
+    all: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", finance: "", stamp: "", sort: "default", sortDir: "asc" },
+    fav: { page: 1, pageSize: 12, search: "", searchBy: "name", category: "", origin: "", province: "", city: "", county: "", stamp: "", sort: "updated", sortDir: "desc" },
+    manual: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "recent", sortDir: "desc" },
+    added: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date", sortDir: "desc" },
+    revoked: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date", sortDir: "desc" },
     changes: { page: 1, pageSize: 15, search: "", searchBy: "all", province: "", city: "", county: "", type: "", severity: "" },
     daily: { page: 1, pageSize: 15 },
   },
@@ -2557,6 +2606,21 @@ function makeFavorite(site, category) {
 }
 
 /* ---------- manual sites (localStorage) ---------- */
+function normalizeManualStatus(value) {
+  return value === "revoked" ? "revoked" : "active";
+}
+
+function manualStatusLabel(siteOrStatus) {
+  const raw = (siteOrStatus && typeof siteOrStatus === "object") ? siteOrStatus.status : siteOrStatus;
+  return normalizeManualStatus(raw) === "revoked" ? L("已撤销") : L("正常营业");
+}
+
+function manualStatusPill(site) {
+  const status = normalizeManualStatus(site && site.status);
+  const cls = status === "revoked" ? "pill-revoked" : "pill-normal";
+  return `<span class="pill manual-status-pill ${cls}">${esc(manualStatusLabel(status))}</span>`;
+}
+
 function normalizeManualSite(raw) {
   const item = raw || {};
   const id = String(item.id || ("m_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)));
@@ -2571,6 +2635,7 @@ function normalizeManualSite(raw) {
     address: String(item.address || ""),
     phone: String(item.phone || ""),
     zipcode: String(item.zipcode || ""),
+    status: normalizeManualStatus(item.status),
     flagjr: "",
     business_days: "",
     suspension_status: "",
@@ -2613,6 +2678,7 @@ function persistManualSites() {
       sites[id] = {
         id: s.id, province: s.province, cities: s.cities, county: s.county,
         sitename: s.sitename, address: s.address, phone: s.phone, zipcode: s.zipcode,
+        status: normalizeManualStatus(s.status),
         created_at: s.created_at, updated_at: s.updated_at,
       };
     });
@@ -3201,13 +3267,33 @@ function localDateOf(value) {
   return d.getFullYear() + "-" + p(d.getMonth() + 1) + "-" + p(d.getDate());
 }
 
+function parseStampDate(value) {
+  const raw = String(value || "").trim();
+  if (!raw) return "";
+  let m = raw.match(/(\d{4})\s*[年./\-]\s*(\d{1,2})\s*[月./\-]\s*(\d{1,2})/);
+  if (!m) m = raw.match(/^(\d{4})(\d{2})(\d{2})$/);
+  if (!m) return "";
+  const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1 || d > 31) return "";
+  const dt = new Date(y, mo - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== mo - 1 || dt.getDate() !== d) return "";
+  const p = (n) => String(n).padStart(2, "0");
+  return y + "-" + p(mo) + "-" + p(d);
+}
+
 function buildPersonalTrend() {
   const stampMap = new Map();
   const visitMap = new Map();
-  Object.values(state.siteMeta || {}).forEach((m) => {
+  Object.keys(state.siteMeta || {}).forEach((key) => {
+    const m = state.siteMeta[key];
     const stamps = (m && Array.isArray(m.stamps)) ? m.stamps : [];
+    const fav = state.favorites ? state.favorites[key] : null;
+    const visitDate = fav && fav.category === "visited" ? parseStampDate(fav.visited_date) : "";
     stamps.forEach((st) => {
-      const d = localDateOf(st && st.created_at) || todayStr();
+      // 优先按邮戳日期（stamp.time）统计，同日多枚逐枚计数；
+      // 未填或无法识别日期时，按该网点「已前往」的日期计入；两者都没有才不计入趋势
+      const d = parseStampDate(st && st.time) || visitDate;
+      if (!d) return;
       stampMap.set(d, (stampMap.get(d) || 0) + 1);
     });
   });
@@ -3360,28 +3446,43 @@ function countByProvince(list) {
     .sort((a, b) => b.count - a.count || a.province.localeCompare(b.province, "zh-CN"));
 }
 
-function provincePanel(title, color, items, listLen, status) {
+function provincePanel(panel) {
+  const { id, title, color, items, len: listLen, status } = panel;
+  const expanded = Boolean(state.provinceExpanded && state.provinceExpanded[id]);
+  const provSuffix = " · " + L(expanded && items.length > 10 ? "全部省份" : "省份分布 Top 10");
+  const fullTitle = title + provSuffix;
   if (status === "loading" || status === "error") {
-    return `<div class="prov-panel"><h3><i style="background:${color}"></i>${esc(title)}</h3><div class="chart-empty">${esc(L(status === "loading" ? "加载中…" : "加载失败"))}</div></div>`;
+    return `<div class="prov-panel" data-prov-panel="${esc(id)}"><h3><i style="background:${color}"></i>${esc(fullTitle)}</h3><div class="chart-empty">${esc(L(status === "loading" ? "加载中…" : "加载失败"))}</div></div>`;
   }
   if (!items.length) {
-    return `<div class="prov-panel"><h3><i style="background:${color}"></i>${esc(title)}</h3><div class="chart-empty">${esc(L("暂无数据"))}</div></div>`;
+    return `<div class="prov-panel" data-prov-panel="${esc(id)}"><h3><i style="background:${color}"></i>${esc(fullTitle)}</h3><div class="chart-empty">${esc(L("暂无数据"))}</div></div>`;
   }
-  const top = items.slice(0, 10);
-  const max = top[0].count || 1;
-  const rows = top.map((it) => `
+  const visible = expanded ? items : items.slice(0, 10);
+  const max = items[0].count || 1;
+  const rows = visible.map((it) => `
     <div class="prov-row">
       <span class="prov-name" title="${esc(it.province)}">${esc(it.province)}</span>
       <span class="prov-track"><span class="prov-fill" style="width:${Math.max(4, (it.count / max) * 100).toFixed(1)}%;background:${color}"></span></span>
       <span class="prov-count">${fmt(it.count)}</span>
     </div>`).join("");
-  const rest = items.length > 10
-    ? `<div class="prov-row"><span class="prov-name prov-rest">${esc(L("其余 {n} 个省份", { n: items.length - 10 }))}</span><span></span><span class="prov-count">${fmt(listLen - top.reduce((s, x) => s + x.count, 0))}</span></div>`
-    : "";
+  let toggle = "";
+  if (items.length > 10) {
+    if (expanded) {
+      toggle = `<button class="prov-row prov-toggle prov-collapse ripple" type="button" data-prov-toggle="${esc(id)}" aria-expanded="true"><span class="prov-collapse-text">${esc(L("收起"))}</span></button>`;
+    } else {
+      const restCount = items.length - 10;
+      const restTotal = listLen - items.slice(0, 10).reduce((s, x) => s + x.count, 0);
+      toggle = `<button class="prov-row prov-toggle prov-expand ripple" type="button" data-prov-toggle="${esc(id)}" aria-expanded="false">
+        <span class="prov-name prov-rest">${esc(L("其余 {n} 个省份", { n: restCount }))}</span>
+        <span class="prov-expand-hint">${esc(L("展开全部"))}</span>
+        <span class="prov-count">${fmt(restTotal)}</span>
+      </button>`;
+    }
+  }
   return `
-    <div class="prov-panel">
-      <h3><i style="background:${color}"></i>${esc(title)}<span class="panel-meta">${esc(L("共 {n} 个 · {m} 省涉及", { n: fmt(listLen), m: items.length }))}</span></h3>
-      ${rows}${rest}
+    <div class="prov-panel" data-prov-panel="${esc(id)}">
+      <h3><i style="background:${color}"></i>${esc(fullTitle)}<span class="panel-meta">${esc(L("共 {n} 个 · {m} 省涉及", { n: fmt(listLen), m: items.length }))}</span></h3>
+      ${rows}${toggle}
     </div>`;
 }
 
@@ -3396,20 +3497,27 @@ function renderProvinces(data) {
       const site = resolveFavoriteSite(f) || {};
       return { province: site.province || (f.site && f.site.province) || "" };
     });
-  const provSuffix = " · " + L("省份分布 Top 10");
   const addedRank = countByProvince(data.added || []);
   const revokedRank = countByProvince(data.revoked || []);
   const visitedRank = countByProvince(visitedList);
   const allRank = countByProvince(allSites);
 
   const panels = [
-    { id: "all", title: L("全部网点") + provSuffix, color: COLORS.blue, items: allRank, len: allSites.length, status: allStatus },
-    { id: "visited", title: L("已跑网点") + provSuffix, color: "#00897b", items: visitedRank, len: visitedList.length },
-    { id: "added", title: L("累计新增") + provSuffix, color: COLORS.brand, items: addedRank, len: (data.added || []).length },
-    { id: "revoked", title: L("累计撤销") + provSuffix, color: COLORS.orange, items: revokedRank, len: (data.revoked || []).length },
+    { id: "all", title: L("全部网点"), color: COLORS.blue, items: allRank, len: allSites.length, status: allStatus },
+    { id: "visited", title: L("已跑网点"), color: "#00897b", items: visitedRank, len: visitedList.length },
+    { id: "added", title: L("累计新增"), color: COLORS.brand, items: addedRank, len: (data.added || []).length },
+    { id: "revoked", title: L("累计撤销"), color: COLORS.orange, items: revokedRank, len: (data.revoked || []).length },
   ].filter((p) => isProvinceVisible(p.id));
 
-  grid.innerHTML = panels.map((p) => provincePanel(p.title, p.color, p.items, p.len, p.status)).join("");
+  grid.innerHTML = panels.map((p) => provincePanel(p)).join("");
+  grid.onclick = (event) => {
+    const btn = event.target.closest("[data-prov-toggle]");
+    if (!btn) return;
+    const id = btn.getAttribute("data-prov-toggle");
+    if (!id) return;
+    state.provinceExpanded[id] = !state.provinceExpanded[id];
+    renderProvinces(state.data || data);
+  };
   const card = $(".province-card");
   if (card) card.hidden = panels.length === 0;
 }
@@ -3556,6 +3664,24 @@ function selectFieldHtml(id, label, options, disabled) {
   </div>`;
 }
 
+function defaultSortDir(tab, sort) {
+  if (sort === "name" || sort === "province" || sort === "zipcode" || sort === "default") return "asc";
+  if (sort === "date" || sort === "updated" || sort === "visited" || sort === "recent") return "desc";
+  return "asc";
+}
+
+function sortControlHtml(ts, sortOpts) {
+  const dir = ts.sortDir === "desc" ? "desc" : "asc";
+  const label = L(dir === "desc" ? "倒序" : "正序");
+  const tip = L("切换排序方向");
+  return `<div class="sort-control">
+    ${selectFieldHtml("sortSelect", L("排序"), sortOpts, false)}
+    <button class="btn btn-outlined sort-dir-btn ripple" id="sortDirBtn" type="button" title="${esc(tip)}" aria-label="${esc(tip)}">
+      <span class="sort-dir-icon" aria-hidden="true">${dir === "desc" ? "↓" : "↑"}</span>${esc(label)}
+    </button>
+  </div>`;
+}
+
 function searchScopesFor(tab) {
   if (tab === "changes") return CHANGE_SEARCH_SCOPES;
   if (tab === "fav") return FAV_SEARCH_SCOPES;
@@ -3574,14 +3700,22 @@ function searchFieldLabel(tab, searchBy) {
 
 /* ---------- 省 / 市 / 区县 级联索引 ---------- */
 function getRegionIndex(tab) {
-  const key = tab === "all" ? "all" : (tab === "changes" ? "changes" : "ledger");
-  if (state.regionCache[key]) return state.regionCache[key];
+  const key = tab === "all" ? "all"
+    : (tab === "changes" ? "changes"
+    : (tab === "fav" ? "fav"
+    : (tab === "manual" ? "manual" : "ledger")));
+  const cacheable = key === "all" || key === "changes" || key === "ledger";
+  if (cacheable && state.regionCache[key]) return state.regionCache[key];
 
   let source = [];
   if (key === "all") {
     source = state.sites || [];
   } else if (key === "changes") {
     source = state.changes || [];
+  } else if (key === "fav") {
+    source = Object.values(state.favorites || {}).map((f) => resolveFavoriteSite(f));
+  } else if (key === "manual") {
+    source = Object.values(state.manualSites || {});
   } else {
     const d = state.data || {};
     source = (d.added || []).concat(d.revoked || []);
@@ -3590,10 +3724,12 @@ function getRegionIndex(tab) {
   const citySets = new Map();
   const allCitySet = new Set();
   const countySets = new Map();
+  const provinceSet = new Set();
 
   source.forEach((r) => {
     const p = r.province || "";
     const c = r.cities || "";
+    if (p) provinceSet.add(p);
     if (c) {
       allCitySet.add(c);
       if (p) {
@@ -3613,11 +3749,12 @@ function getRegionIndex(tab) {
     citiesByProvince: new Map(),
     allCities: Array.from(allCitySet).sort(sortZh),
     countiesByPC: new Map(),
+    provinces: Array.from(provinceSet).sort(sortZh),
   };
   citySets.forEach((set, p) => index.citiesByProvince.set(p, Array.from(set).sort(sortZh)));
   countySets.forEach((set, k) => index.countiesByPC.set(k, Array.from(set).sort(sortZh)));
 
-  state.regionCache[key] = index;
+  if (cacheable) state.regionCache[key] = index;
   return index;
 }
 
@@ -3645,7 +3782,8 @@ function countyOptionsFor(index, province, city) {
 
 function regionSelectsHtml(tab, ts) {
   const index = getRegionIndex(tab);
-  const provinces = provinceList();
+  const provinces = Array.from(new Set(provinceList().concat(index.provinces || [])))
+    .sort((a, b) => a.localeCompare(b, "zh-CN"));
   const provOpts = optionsHtml([["", "全部省份"]].concat(provinces.map((p) => [p, p])), ts.province);
   const cities = cityOptionsFor(index, ts.province);
   const cityOpts = optionsHtml([["", "全部城市"]].concat(cities.map((c) => [c, c])), ts.city);
@@ -3696,20 +3834,27 @@ function filterAllSites(ts) {
   if (ts.finance) rows = rows.filter((s) => (s.flagjr || "") === ts.finance);
   if (ts.stamp) rows = rows.filter((s) => matchesStampFilter(siteKeyOf(s), ts.stamp));
 
+  const dir = ts.sortDir === "desc" ? -1 : 1;
+  const cmpRegion = (a, b) =>
+    String(a.province).localeCompare(String(b.province), "zh-CN") ||
+    String(a.cities).localeCompare(String(b.cities), "zh-CN") ||
+    String(a.county).localeCompare(String(b.county), "zh-CN") ||
+    String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
+  const cmpName = (a, b) =>
+    String(a.sitename).localeCompare(String(b.sitename), "zh-CN") ||
+    String(a.county).localeCompare(String(b.county), "zh-CN");
+  const cmpZip = (a, b) =>
+    String(a.zipcode).localeCompare(String(b.zipcode)) ||
+    String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
+
   if (ts.sort === "province") {
-    rows = rows.slice().sort((a, b) =>
-      String(a.province).localeCompare(String(b.province), "zh-CN") ||
-      String(a.cities).localeCompare(String(b.cities), "zh-CN") ||
-      String(a.county).localeCompare(String(b.county), "zh-CN") ||
-      String(a.sitename).localeCompare(String(b.sitename), "zh-CN"));
+    rows = rows.slice().sort((a, b) => dir * cmpRegion(a, b));
   } else if (ts.sort === "name") {
-    rows = rows.slice().sort((a, b) =>
-      String(a.sitename).localeCompare(String(b.sitename), "zh-CN") ||
-      String(a.county).localeCompare(String(b.county), "zh-CN"));
+    rows = rows.slice().sort((a, b) => dir * cmpName(a, b));
   } else if (ts.sort === "zipcode") {
-    rows = rows.slice().sort((a, b) =>
-      String(a.zipcode).localeCompare(String(b.zipcode)) ||
-      String(a.sitename).localeCompare(String(b.sitename), "zh-CN"));
+    rows = rows.slice().sort((a, b) => dir * cmpZip(a, b));
+  } else if (dir < 0) {
+    rows = rows.slice().reverse();
   }
   return rows;
 }
@@ -3741,11 +3886,8 @@ function filterLedgerRows(tab, ts) {
   if (ts.stamp) rows = rows.filter((r) => matchesStampFilter(siteKeyOf(r), ts.stamp));
 
   const dateKey = tab === "added" ? "added_date" : "revoked_date";
-  const byDateDesc = (a, b) =>
-    String(b[dateKey]).localeCompare(String(a[dateKey])) ||
-    String(a.province).localeCompare(String(b.province), "zh-CN") ||
-    String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
-  const byDateAsc = (a, b) =>
+  const dir = ts.sortDir === "desc" ? -1 : 1;
+  const byDate = (a, b) =>
     String(a[dateKey]).localeCompare(String(b[dateKey])) ||
     String(a.province).localeCompare(String(b.province), "zh-CN") ||
     String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
@@ -3758,10 +3900,9 @@ function filterLedgerRows(tab, ts) {
     String(a.sitename).localeCompare(String(b.sitename), "zh-CN") ||
     String(a.county).localeCompare(String(b.county), "zh-CN");
 
-  if (ts.sort === "date_asc") rows.sort(byDateAsc);
-  else if (ts.sort === "province") rows.sort(byProvince);
-  else if (ts.sort === "name") rows.sort(byName);
-  else rows.sort(byDateDesc);
+  if (ts.sort === "province") rows.sort((a, b) => dir * byProvince(a, b));
+  else if (ts.sort === "name") rows.sort((a, b) => dir * byName(a, b));
+  else rows.sort((a, b) => dir * byDate(a, b));
   return rows;
 }
 
@@ -3778,16 +3919,23 @@ function filterManualSites(ts) {
       else if (scope === "phone") hay = s.phone || "";
       else if (scope === "zipcode") hay = s.zipcode || "";
       else if (scope === "all") {
-        hay = [s.sitename, s.province, s.cities, s.county, s.address, s.phone, s.zipcode, getSiteMeta(siteKeyOf(s)).org_body].join(" ");
+        hay = [s.sitename, s.province, s.cities, s.county, s.address, s.phone, s.zipcode, getSiteMeta(siteKeyOf(s)).org_body, manualStatusLabel(s.status)].join(" ");
       } else hay = String(s.sitename || "");
       hay = hay.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
   }
+  if (ts.province) rows = rows.filter((s) => (s.province || "") === ts.province);
+  if (ts.city) rows = rows.filter((s) => (s.cities || "") === ts.city);
+  if (ts.county) rows = rows.filter((s) => (s.county || "") === ts.county);
+  if (ts.status) rows = rows.filter((s) => normalizeManualStatus(s.status) === ts.status);
   if (ts.stamp) rows = rows.filter((s) => matchesStampFilter(siteKeyOf(s), ts.stamp));
+  const dir = ts.sortDir === "desc" ? -1 : 1;
   const byName = (a, b) => String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
-  if (ts.sort === "name") rows.sort(byName);
-  else rows.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")) || byName(a, b));
+  const byRecent = (a, b) =>
+    String(a.created_at || "").localeCompare(String(b.created_at || "")) || byName(a, b);
+  if (ts.sort === "name") rows.sort((a, b) => dir * byName(a, b));
+  else rows.sort((a, b) => dir * byRecent(a, b));
   return rows;
 }
 
@@ -3813,41 +3961,51 @@ function filterChanges(ts) {
 
 function filterFavorites(ts) {
   let rows = Object.values(state.favorites || {});
+  const siteOf = new Map(rows.map((f) => [f.key, resolveFavoriteSite(f)]));
   const kw = ts.search.trim().toLowerCase();
   if (kw) {
     const words = kw.split(/\s+/).filter(Boolean);
     const scope = ts.searchBy || "name";
     rows = rows.filter((f) => {
-      const s = f.site || {};
+      const s = siteOf.get(f.key) || {};
       let hay;
       if (scope === "note") hay = String(f.note || "");
       else if (scope === "stamp") hay = siteStampsText(f.key);
-      else if (scope === "all") hay = [s.sitename, s.sitenameSuffix, s.province, s.cities, s.county, s.address, f.note].join(" ");
+      else if (scope === "all") hay = [s.sitename, s.sitenameSuffix, s.province, s.cities, s.county, s.address, f.note, isManualKey(f.key) ? manualStatusLabel(s.status) : ""].join(" ");
       else hay = String(s.sitename || "") + String(s.sitenameSuffix || "");
       hay = hay.toLowerCase();
       return words.every((w) => hay.includes(w));
     });
   }
   if (ts.category) rows = rows.filter((f) => f.category === ts.category);
+  if (ts.origin === "manual") rows = rows.filter((f) => isManualKey(f.key));
+  else if (ts.origin === "regular") rows = rows.filter((f) => !isManualKey(f.key));
+  if (ts.province) rows = rows.filter((f) => ((siteOf.get(f.key) || {}).province || "") === ts.province);
+  if (ts.city) rows = rows.filter((f) => ((siteOf.get(f.key) || {}).cities || "") === ts.city);
+  if (ts.county) rows = rows.filter((f) => ((siteOf.get(f.key) || {}).county || "") === ts.county);
   if (ts.stamp) rows = rows.filter((f) => matchesStampFilter(f.key, ts.stamp));
 
-  const sort = ts.sort || "updated_desc";
+  const sort = ts.sort || "updated";
+  const dir = ts.sortDir === "desc" ? -1 : 1;
+  const byName = (a, b) =>
+    String((siteOf.get(a.key) || {}).sitename || "").localeCompare(String((siteOf.get(b.key) || {}).sitename || ""), "zh-CN") ||
+    String(a.key).localeCompare(String(b.key));
+  const byUpdated = (a, b) =>
+    String(a.updated_at || "").localeCompare(String(b.updated_at || "")) ||
+    String(a.key).localeCompare(String(b.key));
   if (sort === "name") {
-    rows = rows.slice().sort((a, b) =>
-      String((a.site || {}).sitename || "").localeCompare(String((b.site || {}).sitename || ""), "zh-CN"));
-  } else if (sort === "visited_desc") {
+    rows = rows.slice().sort((a, b) => dir * byName(a, b));
+  } else if (sort === "visited") {
     rows = rows.slice().sort((a, b) => {
       const av = a.visited_date || "";
       const bv = b.visited_date || "";
-      if (av && bv) return bv.localeCompare(av) || String(a.key).localeCompare(String(b.key));
-      if (av) return -1;
-      if (bv) return 1;
-      return String(b.updated_at || "").localeCompare(String(a.updated_at || ""));
+      if (!av && !bv) return -byUpdated(a, b);
+      if (!av) return 1;
+      if (!bv) return -1;
+      return dir * av.localeCompare(bv) || String(a.key).localeCompare(String(b.key));
     });
   } else {
-    rows = rows.slice().sort((a, b) =>
-      String(b.updated_at || "").localeCompare(String(a.updated_at || "")) ||
-      String(a.key).localeCompare(String(b.key)));
+    rows = rows.slice().sort((a, b) => dir * byUpdated(a, b));
   }
   return rows;
 }
@@ -3867,11 +4025,11 @@ function getCurrentRows() {
 function resetCurrentTab() {
   const tab = state.tab;
   const fresh = {
-    all: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", finance: "", stamp: "", sort: "default" },
-    fav: { page: 1, pageSize: 12, search: "", searchBy: "name", category: "", stamp: "", sort: "updated_desc" },
-    manual: { page: 1, pageSize: 12, search: "", searchBy: "name", stamp: "", sort: "recent" },
-    added: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date_desc" },
-    revoked: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date_desc" },
+    all: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", finance: "", stamp: "", sort: "default", sortDir: "asc" },
+    fav: { page: 1, pageSize: 12, search: "", searchBy: "name", category: "", origin: "", province: "", city: "", county: "", stamp: "", sort: "updated", sortDir: "desc" },
+    manual: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "recent", sortDir: "desc" },
+    added: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date", sortDir: "desc" },
+    revoked: { page: 1, pageSize: 12, search: "", searchBy: "name", province: "", city: "", county: "", status: "", stamp: "", sort: "date", sortDir: "desc" },
     changes: { page: 1, pageSize: 15, search: "", searchBy: "all", province: "", city: "", county: "", type: "", severity: "" },
     daily: { page: 1, pageSize: 15 },
   }[tab];
@@ -3882,8 +4040,8 @@ function resetCurrentTab() {
 
 function isFilterDirty(tab, ts) {
   if (tab === "daily") return false;
-  if (tab === "fav") return Boolean(ts.search || ts.category || ts.stamp);
-  if (tab === "manual") return Boolean(ts.search || ts.stamp);
+  if (tab === "fav") return Boolean(ts.search || ts.category || ts.origin || ts.province || ts.city || ts.county || ts.stamp);
+  if (tab === "manual") return Boolean(ts.search || ts.province || ts.city || ts.county || ts.status || ts.stamp);
   if (tab === "all") return Boolean(ts.search || ts.province || ts.city || ts.county || ts.status || ts.finance || ts.stamp);
   if (tab === "changes") return Boolean(ts.search || ts.province || ts.city || ts.county || ts.type || ts.severity);
   return Boolean(ts.search || ts.province || ts.city || ts.county || ts.status || ts.stamp);
@@ -3926,37 +4084,47 @@ function renderToolbar() {
         ${selectFieldHtml("statusSelect", L("营业状态"), statusOpts, false)}
         ${selectFieldHtml("financeSelect", L("金融业务"), financeOpts, false)}
         ${selectFieldHtml("stampSelect", L("日戳筛选"), stampOpts, false)}
-        ${selectFieldHtml("sortSelect", L("排序"), sortOpts, false)}
+        ${sortControlHtml(ts, sortOpts)}
         <span class="toolbar-spacer"></span>
         <button class="btn btn-outlined btn-reset ripple" id="resetBtn" type="button"${dirty ? "" : " hidden"}>${esc(L("清除筛选"))}</button>
       </div>`;
   } else if (tab === "fav") {
     const scopeOpts = optionsHtml(FAV_SEARCH_SCOPES, ts.searchBy || "name");
     const catOpts = optionsHtml([["", "全部收藏"], ["planned", "即将前往"], ["visited", "已前往"]], ts.category);
+    const originOpts = optionsHtml([["", "全部来源"], ["manual", "手动新增"], ["regular", "普通网点"]], ts.origin);
     const stampOpts = optionsHtml(STAMP_FILTER_OPTIONS, ts.stamp || "");
-    const sortOpts = optionsHtml([["updated_desc", "最近更新"], ["visited_desc", "已前往日期"], ["name", "按网点名称"]], ts.sort);
+    const sortOpts = optionsHtml([["updated", "最近更新"], ["visited", "已前往日期"], ["name", "网点名称"]], ts.sort);
 
     toolbar.innerHTML = `
       <div class="toolbar-row">
         ${textFieldHtml("searchInput", searchFieldLabel("fav", ts.searchBy || "name"), ts.search)}
         ${selectFieldHtml("searchBySelect", L("搜索口径"), scopeOpts, false)}
         ${selectFieldHtml("categorySelect", L("收藏分类"), catOpts, false)}
+        ${selectFieldHtml("originSelect", L("来源"), originOpts, false)}
+      </div>
+      <div class="toolbar-row">
+        ${regionSelectsHtml(tab, ts)}
         ${selectFieldHtml("stampSelect", L("日戳筛选"), stampOpts, false)}
-        ${selectFieldHtml("sortSelect", L("排序"), sortOpts, false)}
+        ${sortControlHtml(ts, sortOpts)}
         <span class="toolbar-spacer"></span>
         <button class="btn btn-outlined btn-reset ripple" id="resetBtn" type="button"${dirty ? "" : " hidden"}>${esc(L("清除筛选"))}</button>
       </div>`;
   } else if (tab === "manual") {
     const scopeOpts = optionsHtml(SITE_SEARCH_SCOPES, ts.searchBy || "name");
+    const statusOpts = optionsHtml([["", "全部状态"], ["active", "正常营业"], ["revoked", "已撤销"]], ts.status);
     const stampOpts = optionsHtml(STAMP_FILTER_OPTIONS, ts.stamp || "");
-    const sortOpts = optionsHtml([["recent", "最近添加"], ["name", "按网点名称"]], ts.sort);
+    const sortOpts = optionsHtml([["recent", "最近添加"], ["name", "网点名称"]], ts.sort);
 
     toolbar.innerHTML = `
       <div class="toolbar-row">
         ${textFieldHtml("searchInput", searchFieldLabel("manual", ts.searchBy || "name"), ts.search)}
         ${selectFieldHtml("searchBySelect", L("搜索口径"), scopeOpts, false)}
+        ${regionSelectsHtml(tab, ts)}
+      </div>
+      <div class="toolbar-row">
+        ${selectFieldHtml("statusSelect", L("状态"), statusOpts, false)}
         ${selectFieldHtml("stampSelect", L("日戳筛选"), stampOpts, false)}
-        ${selectFieldHtml("sortSelect", L("排序"), sortOpts, false)}
+        ${sortControlHtml(ts, sortOpts)}
         <span class="toolbar-spacer"></span>
         <button class="btn btn-text btn-reset ripple" id="resetBtn" type="button"${dirty ? "" : " hidden"}>${esc(L("清除筛选"))}</button>
         <button class="btn btn-contained toolbar-btn ripple" id="manualAddBtn" type="button">${esc(L("＋ 手动新增网点"))}</button>
@@ -3996,7 +4164,7 @@ function renderToolbar() {
     const scopeOpts = optionsHtml(SITE_SEARCH_SCOPES, ts.searchBy || "name");
     const stampOpts = optionsHtml(STAMP_FILTER_OPTIONS, ts.stamp || "");
     const sortOpts = optionsHtml([
-      ["date_desc", "时间从新到旧"], ["date_asc", "时间从旧到新"], ["province", "按省份排序"], ["name", "按网点名称"],
+      ["date", "时间"], ["province", "省份"], ["name", "网点名称"],
     ], ts.sort);
 
     toolbar.innerHTML = `
@@ -4008,7 +4176,7 @@ function renderToolbar() {
       <div class="toolbar-row">
         ${selectFieldHtml("statusSelect", L("状态"), statusOpts, false)}
         ${selectFieldHtml("stampSelect", L("日戳筛选"), stampOpts, false)}
-        ${selectFieldHtml("sortSelect", L("排序"), sortOpts, false)}
+        ${sortControlHtml(ts, sortOpts)}
         <span class="toolbar-spacer"></span>
         <button class="btn btn-outlined btn-reset ripple" id="resetBtn" type="button"${dirty ? "" : " hidden"}>${esc(L("清除筛选"))}</button>
       </div>`;
@@ -4068,11 +4236,31 @@ function renderToolbar() {
   };
   bindSelect("#statusSelect", "status");
   bindSelect("#financeSelect", "finance");
-  bindSelect("#sortSelect", "sort");
   bindSelect("#severitySelect", "severity");
   bindSelect("#searchBySelect", "searchBy");
   bindSelect("#categorySelect", "category");
+  bindSelect("#originSelect", "origin");
   bindSelect("#stampSelect", "stamp");
+
+  const sortSelect = $("#sortSelect");
+  if (sortSelect) {
+    sortSelect.addEventListener("change", () => {
+      ts.sort = sortSelect.value;
+      ts.sortDir = defaultSortDir(tab, ts.sort);
+      ts.page = 1;
+      renderToolbar();
+      renderTable();
+    });
+  }
+  const sortDirBtn = $("#sortDirBtn");
+  if (sortDirBtn) {
+    sortDirBtn.addEventListener("click", () => {
+      ts.sortDir = ts.sortDir === "desc" ? "asc" : "desc";
+      ts.page = 1;
+      renderToolbar();
+      renderTable();
+    });
+  }
 
   const manualAddBtn = $("#manualAddBtn");
   if (manualAddBtn) {
@@ -4271,7 +4459,7 @@ function buildTableHtml(tab, pageRows, ts) {
       return `<tr class="row-link" data-key="${esc(f.key)}" tabindex="0" title="${esc(L("编辑"))}">
         <td><span class="pill ${cls}">${esc(label)}</span></td>
         <td>
-          <div class="site-name">${manual ? `<span class="manual-badge">${esc(L("手动"))}</span>` : ""}${esc(siteFullName(site))}</div>
+          <div class="site-name">${manual ? `<span class="manual-badge">${esc(L("手动"))}</span>${manualStatusPill(site)}` : ""}${esc(siteFullName(site))}</div>
           <div class="site-addr" title="${esc(address)}">${esc(address)}</div>
         </td>
         <td>${regionCell(site)}</td>
@@ -4302,6 +4490,7 @@ function buildTableHtml(tab, pageRows, ts) {
           <div class="site-addr" title="${esc(address)}">${esc(address)}</div>
         </td>
         <td>${regionCell(s)}</td>
+        <td>${manualStatusPill(s)}</td>
         <td><span class="phone-txt">${esc(s.phone || "—")}</span></td>
         <td>${meta.org_body ? `<span class="muted" style="font-size:12.5px">${esc(meta.org_body)}</span>` : '<span class="dim">—</span>'}</td>
         <td>${stamps.length ? `<span class="tag">${esc(L("{n} 枚", { n: stamps.length }))}</span>` : '<span class="dim">—</span>'}</td>
@@ -4312,7 +4501,7 @@ function buildTableHtml(tab, pageRows, ts) {
     return `
       <table>
         <thead><tr>
-          <th>${esc(L("网点名称 / 地址"))}</th><th>${esc(L("地区"))}</th><th>${esc(L("电话"))}</th><th>${esc(L("机构主体"))}</th><th>${esc(L("日戳"))}</th><th>${esc(L("操作"))}</th>
+          <th>${esc(L("网点名称 / 地址"))}</th><th>${esc(L("地区"))}</th><th>${esc(L("状态"))}</th><th>${esc(L("电话"))}</th><th>${esc(L("机构主体"))}</th><th>${esc(L("日戳"))}</th><th>${esc(L("操作"))}</th>
         </tr></thead>
         <tbody>${body}</tbody>
       </table>`;
@@ -5016,6 +5205,8 @@ function openManualModal(editingSite) {
   $("#mPhone").value = editing ? (editing.phone || "") : "";
   $("#mZipcode").value = editing ? (editing.zipcode || "") : "";
   $("#mAddress").value = editing ? (editing.address || "") : "";
+  const mStatus = $("#mStatus");
+  if (mStatus) mStatus.value = editing ? normalizeManualStatus(editing.status) : "active";
   $("#mCategory").value = "visited";
   $("#mVisitedDate").value = todayStr();
   $("#mNote").value = "";
@@ -5050,6 +5241,7 @@ function saveManualForm() {
     phone: $("#mPhone").value.trim(),
     zipcode: $("#mZipcode").value.trim(),
     address: $("#mAddress").value.trim(),
+    status: normalizeManualStatus($("#mStatus") ? $("#mStatus").value : "active"),
   };
 
   if (state.manualEditingId) {
@@ -5163,7 +5355,7 @@ function openSiteModalForSite(site, index, missing) {
 
   const tags = [
     manual ? `<span class="tag manual">${esc(L("手动新增"))}</span>` : `<span class="pill ${statusPillClass(status)}" title="${esc(status.title || "")}">${esc(status.label)}</span>`,
-    ...(manual ? [] : [`<span class="tag">${esc(L("金融业务：{v}", { v: L(site.flagjr === "是" ? "是" : "否") }))}</span>`]),
+    manual ? manualStatusPill(site) : `<span class="tag">${esc(L("金融业务：{v}", { v: L(site.flagjr === "是" ? "是" : "否") }))}</span>`,
   ];
   if (!manual) {
     if (added) tags.push(`<span class="tag add">${esc(L("累计新增 · {d}", { d: added.added_date }))}</span>`);
@@ -5195,7 +5387,11 @@ function openSiteModalForSite(site, index, missing) {
           <div class="k">${esc(L("电话 / 邮编"))}</div>
           <div class="v">${esc(site.phone || "—")} · ${esc(site.zipcode || "—")}</div>
         </div>
-        ${manual ? "" : `
+        ${manual ? `
+        <div class="info-item">
+          <div class="k">${esc(L("营业状态"))}</div>
+          <div class="v">${esc(manualStatusLabel(site))}</div>
+        </div>` : `
         <div class="info-item">
           <div class="k">${esc(L("营业日"))}</div>
           <div class="v">${esc(localizeBusinessDays(site.business_days) || "—")}</div>
@@ -5662,6 +5858,7 @@ function buildFavoritesExportPayload() {
     id: s.id,
     province: s.province, cities: s.cities, county: s.county, sitename: s.sitename,
     address: s.address, phone: s.phone, zipcode: s.zipcode,
+    status: normalizeManualStatus(s.status),
     created_at: s.created_at, updated_at: s.updated_at,
   }));
 
