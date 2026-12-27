@@ -560,6 +560,18 @@ tbody tr.row-link:focus{outline:2px solid var(--mdc-theme-primary);outline-offse
 .stamp-type-btn:hover{background:var(--mdc-hover)}
 .stamp-type-btn.active{background:var(--mdc-primary-tint);border-color:var(--mdc-theme-primary);color:var(--mdc-theme-primary)}
 .stamp-type-btn.active::before{content:"✓";font-size:11px;line-height:1}
+.stamp-option-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.stamp-option-label{font-size:11.5px;color:var(--mdc-text-medium);letter-spacing:.02em;flex:0 0 auto}
+.stamp-type-group.compact{margin-bottom:0;gap:6px}
+.stamp-type-group.compact .stamp-type-btn{height:30px;padding:0 10px;font-size:12px}
+.stamp-other-field{margin:-2px 0 10px}
+.stamp-sub-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 7px;border-radius:4px;font-size:11px;color:var(--mdc-text-medium);background:rgba(0,0,0,.05)}
+.stamp-color-dot,.stamp-color-swatch{width:10px;height:10px;border-radius:50%;display:inline-block;flex:0 0 10px;border:1px solid rgba(0,0,0,.18)}
+.stamp-color-swatch{width:11px;height:11px;flex-basis:11px}
+.stamp-color-dot.black,.stamp-color-swatch.black{background:#212121}
+.stamp-color-dot.red,.stamp-color-swatch.red{background:#d32f2f}
+.stamp-color-dot.colorful,.stamp-color-swatch.colorful{background:conic-gradient(#e53935,#fb8c00,#fdd835,#43a047,#1e88e5,#8e24aa,#e53935)}
+.stamp-color-dot.other,.stamp-color-swatch.other{background:transparent;border:1px dashed rgba(0,0,0,.45)}
 .stamp-form-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
 .manual-body{padding:24px 24px 8px;overflow-y:auto}
 .manual-form{margin-top:16px}
@@ -1224,6 +1236,18 @@ const I18N = {
     "休息中": "休息中",
     "今日不营业": "今日不營業",
     "今日营业时间：{h}": "今日營業時間：{h}",
+    "日戳类别": "日戳類別",
+    "营业日戳": "營業日戳",
+    "投递日戳": "投遞日戳",
+    "临戳": "臨戳",
+    "其他": "其他",
+    "其他日戳类别": "其他日戳類別",
+    "不填则归为其他": "不填則歸為其他",
+    "颜色": "顏色",
+    "黑色": "黑色",
+    "红色": "紅色",
+    "彩色": "彩色",
+    "其他颜色": "其他顏色",
   },
   "en": {
     "金融业务": "Financial services",
@@ -1563,6 +1587,18 @@ const I18N = {
     "休息中": "On break",
     "今日不营业": "Closed today",
     "今日营业时间：{h}": "Today's hours: {h}",
+    "日戳类别": "Date stamp type",
+    "营业日戳": "Business date stamp",
+    "投递日戳": "Delivery date stamp",
+    "临戳": "Temporary stamp",
+    "其他": "Other",
+    "其他日戳类别": "Other date stamp type",
+    "不填则归为其他": "Leave blank to use \"Other\"",
+    "颜色": "Color",
+    "黑色": "Black",
+    "红色": "Red",
+    "彩色": "Multicolor",
+    "其他颜色": "Other color",
   },
   "ja": {
     "金融业务": "金融業務",
@@ -1902,6 +1938,18 @@ const I18N = {
     "休息中": "休憩中",
     "今日不营业": "本日休業",
     "今日营业时间：{h}": "本日の営業時間：{h}",
+    "日戳类别": "日戳種別",
+    "营业日戳": "営業スタンプ",
+    "投递日戳": "配達スタンプ",
+    "临戳": "臨時スタンプ",
+    "其他": "その他",
+    "其他日戳类别": "その他の日戳種別",
+    "不填则归为其他": "空欄の場合は「その他」",
+    "颜色": "色",
+    "黑色": "黒",
+    "红色": "赤",
+    "彩色": "カラー",
+    "其他颜色": "その他の色",
   },
 };
 
@@ -2080,6 +2128,18 @@ const MANUAL_STORAGE_KEY = "cpm_manual_sites_v1";
 const META_STORAGE_KEY = "cpm_site_meta_v1";
 
 const STAMP_TYPE_LABEL = { regular: "普通日戳", cultural: "文化戳" };
+const STAMP_KIND_OPTIONS = [
+  ["business", "营业日戳"],
+  ["delivery", "投递日戳"],
+  ["temporary", "临戳"],
+  ["other", "其他"],
+];
+const STAMP_COLOR_OPTIONS = [
+  ["black", "黑色"],
+  ["red", "红色"],
+  ["colorful", "彩色"],
+  ["other", "其他"],
+];
 const STAMP_FILTER_OPTIONS = [["", "全部日戳"], ["any", "有日戳"], ["regular", "普通日戳"], ["cultural", "文化戳"], ["none", "无日戳"]];
 
 const SITE_SEARCH_SCOPES = [["name", "网点名称"], ["address", "地址"], ["phone", "电话"], ["zipcode", "邮编"], ["all", "全部字段"], ["stamp", "日戳信息"]];
@@ -2564,12 +2624,40 @@ function persistManualSites() {
 }
 
 /* ---------- per-site user meta: 机构主体 + 日戳 ---------- */
+function normalizeStampKind(value) {
+  return STAMP_KIND_OPTIONS.some(([v]) => v === value) ? value : "business";
+}
+
+function normalizeStampColor(value) {
+  return STAMP_COLOR_OPTIONS.some(([v]) => v === value) ? value : "black";
+}
+
+function stampKindLabel(st) {
+  const kind = normalizeStampKind(st && st.kind);
+  if (kind === "other") return String((st && st.kind_other) || "").trim() || L("其他");
+  const found = STAMP_KIND_OPTIONS.find(([v]) => v === kind) || STAMP_KIND_OPTIONS[0];
+  return L(found[1]);
+}
+
+function stampColorLabel(st) {
+  const color = normalizeStampColor(st && st.color);
+  if (color === "other") return String((st && st.color_other) || "").trim() || L("其他");
+  const found = STAMP_COLOR_OPTIONS.find(([v]) => v === color) || STAMP_COLOR_OPTIONS[0];
+  return L(found[1]);
+}
+
 function normalizeStamp(raw) {
   const st = raw || {};
   const type = st.type === "cultural" ? "cultural" : "regular";
+  const kind = type === "regular" ? normalizeStampKind(st.kind) : "";
+  const color = type === "cultural" ? normalizeStampColor(st.color) : "";
   return {
     id: String(st.id || ("s_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6))),
     type,
+    kind,
+    kind_other: kind === "other" ? String(st.kind_other || "") : "",
+    color,
+    color_other: color === "other" ? String(st.color_other || "") : "",
     top: String(st.top || ""),
     bottom: String(st.bottom || ""),
     place: String(st.place || ""),
@@ -2645,9 +2733,11 @@ function ensureSiteMeta(key) {
 function stampToText(st) {
   if (!st) return "";
   if (st.type === "cultural") {
-    return ["文化戳", L("文化戳"), st.place, st.content, st.time].filter(Boolean).join(" ");
+    const color = normalizeStampColor(st.color);
+    return ["文化戳", L("文化戳"), stampColorLabel(st), color === "other" ? L("其他") : "", st.place, st.content, st.time].filter(Boolean).join(" ");
   }
-  return ["普通日戳", L("普通日戳"), st.top, st.bottom, st.time].filter(Boolean).join(" ");
+  const kind = normalizeStampKind(st.kind);
+  return ["普通日戳", L("普通日戳"), stampKindLabel(st), kind === "other" ? L("其他") : "", st.top, st.bottom, st.time].filter(Boolean).join(" ");
 }
 
 function siteStampsText(key) {
@@ -4635,15 +4725,20 @@ function renderStampListHtml(key) {
     return `<div class="stamp-empty">${esc(L("暂无日戳记录。"))}</div>`;
   }
   const items = stamps.map((st) => {
+    const isCultural = st.type === "cultural";
     const typeLabel = L(STAMP_TYPE_LABEL[st.type] || "普通日戳");
     let fields;
-    if (st.type === "cultural") {
+    let attrs = "";
+    if (isCultural) {
+      const color = normalizeStampColor(st.color);
+      attrs = `<span class="stamp-sub-badge"><i class="stamp-color-dot ${color}"></i>${esc(stampColorLabel(st))}</span>`;
       fields = [
         st.place ? `<span><span class="lab">${esc(L("邮戳地点"))}</span>${esc(st.place)}</span>` : "",
         st.content ? `<span><span class="lab">${esc(L("邮戳内容"))}</span>${esc(st.content)}</span>` : "",
         st.time ? `<span><span class="lab">${esc(L("时间"))}</span>${esc(st.time)}</span>` : "",
       ].join("");
     } else {
+      attrs = `<span class="stamp-sub-badge">${esc(stampKindLabel(st))}</span>`;
       fields = [
         st.top ? `<span><span class="lab">${esc(L("邮戳上环"))}</span>${esc(st.top)}</span>` : "",
         st.bottom ? `<span><span class="lab">${esc(L("邮戳下环"))}</span>${esc(st.bottom)}</span>` : "",
@@ -4652,7 +4747,7 @@ function renderStampListHtml(key) {
     }
     return `<div class="stamp-item" data-stamp-id="${esc(st.id)}">
       <div class="stamp-item-head">
-        <span class="stamp-badge ${st.type === "cultural" ? "cultural" : "regular"}">${esc(typeLabel)}</span>
+        <span class="stamp-badge ${isCultural ? "cultural" : "regular"}">${esc(typeLabel)}</span>${attrs}
         <span class="stamp-actions">
           <button class="btn btn-text ripple" type="button" data-stamp-edit="${esc(st.id)}">${esc(L("编辑"))}</button>
           <button class="btn btn-text ripple" type="button" data-stamp-del="${esc(st.id)}">${esc(L("删除"))}</button>
@@ -4669,12 +4764,36 @@ function openStampForm(site, stamp) {
   if (!form) return;
   const editing = stamp || null;
   const type = editing ? editing.type : "regular";
-  state.stampEditing = { id: editing ? editing.id : null, type };
+  const kind = normalizeStampKind(editing ? editing.kind : "business");
+  const color = normalizeStampColor(editing ? editing.color : "black");
+  state.stampEditing = { id: editing ? editing.id : null, type, kind, color };
   const val = (k) => editing ? (editing[k] || "") : "";
+  const kindBtns = STAMP_KIND_OPTIONS.map(([value, label]) =>
+    `<button class="stamp-type-btn ripple${kind === value ? " active" : ""}" type="button" data-stamp-kind="${value}">${esc(L(label))}</button>`
+  ).join("");
+  const colorBtns = STAMP_COLOR_OPTIONS.map(([value, label]) =>
+    `<button class="stamp-type-btn ripple${color === value ? " active" : ""}" type="button" data-stamp-color="${value}"><i class="stamp-color-swatch ${value}"></i>${esc(L(label))}</button>`
+  ).join("");
   form.innerHTML = `
     <div class="stamp-type-group">
       <button class="stamp-type-btn ripple${type === "regular" ? " active" : ""}" type="button" data-stamp-type="regular">${esc(L("普通日戳"))}</button>
       <button class="stamp-type-btn ripple${type === "cultural" ? " active" : ""}" type="button" data-stamp-type="cultural">${esc(L("文化戳"))}</button>
+    </div>
+    <div class="stamp-option-row" id="stampRegularKindRow"${type === "cultural" ? " hidden" : ""}>
+      <span class="stamp-option-label">${esc(L("日戳类别"))}</span>
+      <div class="stamp-type-group compact">${kindBtns}</div>
+    </div>
+    <div class="form-field full stamp-other-field" id="stampKindOtherField"${!(type === "regular" && kind === "other") ? " hidden" : ""}>
+      <label for="stampKindOther">${esc(L("其他日戳类别"))}</label>
+      <input class="form-input" id="stampKindOther" type="text" maxlength="30" placeholder="${esc(L("不填则归为其他"))}" value="${esc(editing && type === "regular" && kind === "other" ? val("kind_other") : "")}">
+    </div>
+    <div class="stamp-option-row" id="stampCulturalColorRow"${type === "regular" ? " hidden" : ""}>
+      <span class="stamp-option-label">${esc(L("颜色"))}</span>
+      <div class="stamp-type-group compact">${colorBtns}</div>
+    </div>
+    <div class="form-field full stamp-other-field" id="stampColorOtherField"${!(type === "cultural" && color === "other") ? " hidden" : ""}>
+      <label for="stampColorOther">${esc(L("其他颜色"))}</label>
+      <input class="form-input" id="stampColorOther" type="text" maxlength="30" placeholder="${esc(L("不填则归为其他"))}" value="${esc(editing && type === "cultural" && color === "other" ? val("color_other") : "")}">
     </div>
     <div class="form-grid">
       <div class="form-field stamp-fields" id="stampRegularTop"${type === "cultural" ? " hidden" : ""}>
@@ -4704,20 +4823,53 @@ function openStampForm(site, stamp) {
     </div>`;
   form.hidden = false;
 
+  const syncOptionRows = () => {
+    const isCultural = state.stampEditing.type === "cultural";
+    form.querySelector("#stampRegularKindRow").hidden = isCultural;
+    form.querySelector("#stampKindOtherField").hidden = isCultural || state.stampEditing.kind !== "other";
+    form.querySelector("#stampCulturalColorRow").hidden = !isCultural;
+    form.querySelector("#stampColorOtherField").hidden = !isCultural || state.stampEditing.color !== "other";
+  };
+
   const applyType = (nextType) => {
     state.stampEditing.type = nextType;
     form.querySelectorAll("[data-stamp-type]").forEach((b) => {
       b.classList.toggle("active", b.dataset.stampType === nextType);
     });
     const isCultural = nextType === "cultural";
-    $("#stampRegularTop").hidden = isCultural;
-    $("#stampRegularBottom").hidden = isCultural;
-    $("#stampCulturalPlace").hidden = !isCultural;
-    $("#stampCulturalContent").hidden = !isCultural;
+    form.querySelector("#stampRegularTop").hidden = isCultural;
+    form.querySelector("#stampRegularBottom").hidden = isCultural;
+    form.querySelector("#stampCulturalPlace").hidden = !isCultural;
+    form.querySelector("#stampCulturalContent").hidden = !isCultural;
+    syncOptionRows();
   };
 
   form.querySelectorAll("[data-stamp-type]").forEach((btn) => {
     btn.addEventListener("click", () => applyType(btn.dataset.stampType === "cultural" ? "cultural" : "regular"));
+  });
+
+  form.querySelectorAll("[data-stamp-kind]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.stampEditing.kind = normalizeStampKind(btn.dataset.stampKind);
+      form.querySelectorAll("[data-stamp-kind]").forEach((b) => b.classList.toggle("active", b === btn));
+      syncOptionRows();
+      if (state.stampEditing.kind === "other") {
+        const input = form.querySelector("#stampKindOther");
+        if (input && !form.querySelector("#stampKindOtherField").hidden) input.focus();
+      }
+    });
+  });
+
+  form.querySelectorAll("[data-stamp-color]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      state.stampEditing.color = normalizeStampColor(btn.dataset.stampColor);
+      form.querySelectorAll("[data-stamp-color]").forEach((b) => b.classList.toggle("active", b === btn));
+      syncOptionRows();
+      if (state.stampEditing.color === "other") {
+        const input = form.querySelector("#stampColorOther");
+        if (input && !form.querySelector("#stampColorOtherField").hidden) input.focus();
+      }
+    });
   });
 
   const cancelBtn = form.querySelector("#stampCancelBtn");
@@ -4735,7 +4887,10 @@ function openStampForm(site, stamp) {
       const typeNow = state.stampEditing ? state.stampEditing.type : "regular";
       const time = $("#stampTime").value.trim();
       let top = "", bottom = "", place = "", content = "";
+      let kind = "", kindOther = "", color = "", colorOther = "";
       if (typeNow === "cultural") {
+        color = normalizeStampColor(state.stampEditing ? state.stampEditing.color : "black");
+        colorOther = color === "other" ? $("#stampColorOther").value.trim() : "";
         place = $("#stampPlace").value.trim();
         content = $("#stampContent").value.trim();
         if (!place && !content && !time) {
@@ -4743,6 +4898,8 @@ function openStampForm(site, stamp) {
           return;
         }
       } else {
+        kind = normalizeStampKind(state.stampEditing ? state.stampEditing.kind : "business");
+        kindOther = kind === "other" ? $("#stampKindOther").value.trim() : "";
         top = $("#stampTop").value.trim();
         bottom = $("#stampBottom").value.trim();
         if (!top && !bottom && !time) {
@@ -4753,14 +4910,20 @@ function openStampForm(site, stamp) {
       const key = siteKeyOf(site);
       const meta = ensureSiteMeta(key);
       const editingId = state.stampEditing ? state.stampEditing.id : null;
+      const payload = {
+        type: typeNow,
+        kind, kind_other: kindOther,
+        color, color_other: colorOther,
+        top, bottom, place, content, time,
+      };
       meta.updated_at = nowIso();
       if (editingId) {
         const target = meta.stamps.find((x) => x.id === editingId);
         if (target) {
-          Object.assign(target, { type: typeNow, top, bottom, place, content, time, updated_at: nowIso() });
+          Object.assign(target, payload, { kind_other: kindOther, color_other: colorOther, updated_at: nowIso() });
         }
       } else {
-        meta.stamps.push(normalizeStamp({ type: typeNow, top, bottom, place, content, time }));
+        meta.stamps.push(normalizeStamp(payload));
       }
       persistSiteMeta();
       form.hidden = true;
