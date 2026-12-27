@@ -555,6 +555,9 @@ tbody tr.row-link:focus{outline:2px solid var(--mdc-theme-primary);outline-offse
 .stamp-list{display:flex;flex-direction:column;gap:8px}
 .stamp-empty{font-size:12.5px;color:var(--mdc-text-medium);padding:10px 12px;border:1px dashed var(--mdc-divider);border-radius:4px}
 .stamp-item{border:1px solid var(--mdc-divider);border-radius:4px;padding:10px 12px;background:#fafafa}
+.stamp-item.editing{border-color:var(--mdc-theme-primary);box-shadow:inset 0 0 0 1px var(--mdc-theme-primary);background:var(--mdc-theme-surface)}
+.stamp-list > .stamp-form{margin-top:0}
+.basic-form-spacer{flex:1 1 auto}
 .stamp-item-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .stamp-badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:500;letter-spacing:.03em}
 .stamp-badge.regular{background:var(--mdc-primary-tint);color:var(--mdc-theme-primary)}
@@ -1208,6 +1211,10 @@ const I18N = {
     "切换排序方向": "切換排序方向",
     "展开全部": "展開全部",
     "收起": "收起",
+    "编辑基本信息": "編輯基本資訊",
+    "恢复为同步数据": "恢復為同步資料",
+    "已保存基本信息": "已儲存基本資訊",
+    "已恢复为同步数据": "已恢復為同步資料",
     "金融业务：{v}": "金融業務：{v}",
     "累计新增 · {d}": "累計新增 · {d}",
     "累计撤销 · {d}": "累計撤銷 · {d}",
@@ -1567,6 +1574,10 @@ const I18N = {
     "切换排序方向": "Toggle sort direction",
     "展开全部": "Show all",
     "收起": "Collapse",
+    "编辑基本信息": "Edit basic info",
+    "恢复为同步数据": "Reset to synced data",
+    "已保存基本信息": "Basic info saved",
+    "已恢复为同步数据": "Reset to synced data",
     "金融业务：{v}": "Financial services: {v}",
     "累计新增 · {d}": "Added · {d}",
     "累计撤销 · {d}": "Removed · {d}",
@@ -1926,6 +1937,10 @@ const I18N = {
     "切换排序方向": "並び順を切り替え",
     "展开全部": "すべて表示",
     "收起": "折りたたむ",
+    "编辑基本信息": "基本情報を編集",
+    "恢复为同步数据": "同期データに戻す",
+    "已保存基本信息": "基本情報を保存しました",
+    "已恢复为同步数据": "同期データに戻しました",
     "金融业务：{v}": "金融業務：{v}",
     "累计新增 · {d}": "累計新設 · {d}",
     "累计撤销 · {d}": "累計廃止 · {d}",
@@ -2689,7 +2704,18 @@ function persistManualSites() {
   }
 }
 
-/* ---------- per-site user meta: 机构主体 + 日戳 ---------- */
+/* ---------- per-site user meta: 机构主体/基本信息覆盖 + 日戳 ---------- */
+const BASIC_EDIT_FIELDS = ["address", "phone", "zipcode", "business_days"];
+
+function normalizeSiteOverrides(raw) {
+  const src = raw && typeof raw === "object" ? raw : {};
+  const out = {};
+  BASIC_EDIT_FIELDS.forEach((field) => {
+    if (typeof src[field] === "string") out[field] = src[field];
+  });
+  return out;
+}
+
 function normalizeStampKind(value) {
   return STAMP_KIND_OPTIONS.some(([v]) => v === value) ? value : "business";
 }
@@ -2738,6 +2764,7 @@ function normalizeSiteMeta(raw) {
   const m = raw || {};
   return {
     org_body: String(m.org_body || ""),
+    overrides: normalizeSiteOverrides(m.overrides),
     stamps: Array.isArray(m.stamps) ? m.stamps.map(normalizeStamp) : [],
     updated_at: m.updated_at || nowIso(),
   };
@@ -2753,7 +2780,7 @@ function loadSiteMeta() {
     Object.keys(meta).forEach((key) => {
       if (!meta[key] || typeof meta[key] !== "object") return;
       const item = normalizeSiteMeta(meta[key]);
-      if (item.org_body || item.stamps.length) map[key] = item;
+      if (item.org_body || item.stamps.length || Object.keys(item.overrides || {}).length) map[key] = item;
     });
   } catch (err) {
     console.warn("读取机构主体/日戳失败", err);
@@ -2767,8 +2794,9 @@ function persistSiteMeta() {
     Object.keys(state.siteMeta).forEach((key) => {
       const item = state.siteMeta[key];
       if (!item) return;
-      if (item.org_body || (item.stamps && item.stamps.length)) {
-        meta[key] = { org_body: item.org_body || "", stamps: item.stamps || [], updated_at: item.updated_at || nowIso() };
+      const overrides = normalizeSiteOverrides(item.overrides);
+      if (item.org_body || (item.stamps && item.stamps.length) || Object.keys(overrides).length) {
+        meta[key] = { org_body: item.org_body || "", overrides, stamps: item.stamps || [], updated_at: item.updated_at || nowIso() };
       }
     });
     window.localStorage.setItem(META_STORAGE_KEY, JSON.stringify({ version: 1, updated_at: nowIso(), meta }));
@@ -2781,7 +2809,30 @@ function persistSiteMeta() {
 function getSiteMeta(key) {
   const m = state.siteMeta[key];
   if (m) return m;
-  return { org_body: "", stamps: [], updated_at: "" };
+  return { org_body: "", overrides: {}, stamps: [], updated_at: "" };
+}
+
+function getSiteOverrides(key) {
+  const meta = state.siteMeta[key];
+  return (meta && meta.overrides && typeof meta.overrides === "object") ? meta.overrides : {};
+}
+
+function siteOverridesOf(site, key) {
+  return getSiteOverrides(key || siteKeyOf(site));
+}
+
+function applySiteOverrides(site, key) {
+  if (!site) return site;
+  const overrides = siteOverridesOf(site, key);
+  if (!Object.keys(overrides).length) return site;
+  return Object.assign({}, site, overrides);
+}
+
+function hasAnySiteOverrides() {
+  return Object.keys(state.siteMeta || {}).some((key) => {
+    const meta = state.siteMeta[key];
+    return Boolean(meta && meta.overrides && Object.keys(meta.overrides).length);
+  });
 }
 
 function getSiteStamps(key) {
@@ -2791,7 +2842,7 @@ function getSiteStamps(key) {
 
 function ensureSiteMeta(key) {
   if (!state.siteMeta[key]) {
-    state.siteMeta[key] = { org_body: "", stamps: [], updated_at: nowIso() };
+    state.siteMeta[key] = { org_body: "", overrides: {}, stamps: [], updated_at: nowIso() };
   }
   return state.siteMeta[key];
 }
@@ -2833,9 +2884,9 @@ function resolveFavoriteSite(fav) {
     if (manual) return manualSiteView(manual);
   }
   if (state.siteIndexByKey && state.siteIndexByKey.has(fav.key)) {
-    return state.sites[state.siteIndexByKey.get(fav.key)];
+    return applySiteOverrides(state.sites[state.siteIndexByKey.get(fav.key)], fav.key);
   }
-  return fav.site || {};
+  return applySiteOverrides(fav.site || {}, fav.key);
 }
 
 function refreshFavUI() {
@@ -3821,8 +3872,20 @@ function filterAllSites(ts) {
       });
     } else {
       const field = { name: "_n", address: "_a", phone: "_p", zipcode: "_z", all: "_search" }[scope] || "_n";
+      const anyOverrides = hasAnySiteOverrides();
       rows = rows.filter((s) => {
-        const hay = s[field] || "";
+        let hay;
+        if (!anyOverrides || scope === "name") {
+          hay = s[field] || "";
+        } else {
+          const ov = siteOverridesOf(s);
+          const pick = (f) => (ov[f] !== undefined ? ov[f] : s[f]) || "";
+          if (scope === "address") hay = pick("address");
+          else if (scope === "phone") hay = pick("phone");
+          else if (scope === "zipcode") hay = pick("zipcode");
+          else hay = [s.sitename, s.sitenameSuffix, pick("address"), pick("phone"), pick("zipcode"), s.province, s.cities, s.county].join(" ");
+        }
+        hay = String(hay).toLowerCase();
         return words.every((w) => hay.includes(w));
       });
     }
@@ -3844,7 +3907,7 @@ function filterAllSites(ts) {
     String(a.sitename).localeCompare(String(b.sitename), "zh-CN") ||
     String(a.county).localeCompare(String(b.county), "zh-CN");
   const cmpZip = (a, b) =>
-    String(a.zipcode).localeCompare(String(b.zipcode)) ||
+    String(applySiteOverrides(a).zipcode || "").localeCompare(String(applySiteOverrides(b).zipcode || "")) ||
     String(a.sitename).localeCompare(String(b.sitename), "zh-CN");
 
   if (ts.sort === "province") {
@@ -4394,7 +4457,8 @@ function buildTableHtml(tab, pageRows, ts) {
   }
 
   if (tab === "all") {
-    const body = pageRows.map((s) => {
+    const body = pageRows.map((raw) => {
+      const s = applySiteOverrides(raw);
       const status = siteStatusInfo(s);
       const fav = state.favorites[siteKeyOf(s)];
       const star = fav ? `<span class="fav-star" title="${esc(fav.category === "visited" ? L("已收藏 · 已前往") : L("已收藏 · 即将前往"))}">★</span>` : "";
@@ -4948,10 +5012,36 @@ function renderStampListHtml(key) {
   return `<div class="stamp-list">${items}</div>`;
 }
 
+function closeStampForm() {
+  const form = $("#stampForm");
+  if (form) {
+    form.hidden = true;
+    form.innerHTML = "";
+    const addRow = document.querySelector("#stampSection .stamp-add-row");
+    if (addRow) addRow.insertAdjacentElement("afterend", form);
+  }
+  document.querySelectorAll("#stampList .stamp-item.editing").forEach((el) => el.classList.remove("editing"));
+  state.stampEditing = null;
+}
+
 function openStampForm(site, stamp) {
   const form = $("#stampForm");
   if (!form) return;
   const editing = stamp || null;
+  const addRow = document.querySelector("#stampSection .stamp-add-row");
+  document.querySelectorAll("#stampList .stamp-item.editing").forEach((el) => el.classList.remove("editing"));
+  if (editing) {
+    const item = Array.from(document.querySelectorAll("#stampList .stamp-item"))
+      .find((el) => el.dataset.stampId === editing.id);
+    if (item) {
+      item.classList.add("editing");
+      item.insertAdjacentElement("afterend", form);
+    } else if (addRow) {
+      addRow.insertAdjacentElement("afterend", form);
+    }
+  } else if (addRow) {
+    addRow.insertAdjacentElement("afterend", form);
+  }
   const type = editing ? editing.type : "regular";
   const kind = normalizeStampKind(editing ? editing.kind : "business");
   const color = normalizeStampColor(editing ? editing.color : "black");
@@ -5011,6 +5101,11 @@ function openStampForm(site, stamp) {
       <button class="btn btn-contained ripple" type="button" id="stampSaveBtn">${esc(L(editing ? "更新日戳" : "保存日戳"))}</button>
     </div>`;
   form.hidden = false;
+  if (editing) {
+    requestAnimationFrame(() => {
+      if (form.isConnected) form.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
+  }
 
   const syncOptionRows = () => {
     const isCultural = state.stampEditing.type === "cultural";
@@ -5064,9 +5159,7 @@ function openStampForm(site, stamp) {
   const cancelBtn = form.querySelector("#stampCancelBtn");
   if (cancelBtn) {
     cancelBtn.addEventListener("click", () => {
-      form.hidden = true;
-      form.innerHTML = "";
-      state.stampEditing = null;
+      closeStampForm();
     });
   }
 
@@ -5115,9 +5208,7 @@ function openStampForm(site, stamp) {
         meta.stamps.push(normalizeStamp(payload));
       }
       persistSiteMeta();
-      form.hidden = true;
-      form.innerHTML = "";
-      state.stampEditing = null;
+      closeStampForm();
       refreshStamps(site);
       showSnackbar(L(editingId ? "已更新日戳" : "已添加日戳"));
       refreshFavUI();
@@ -5153,6 +5244,7 @@ function bindStampSection(site) {
       const delBtn = event.target.closest("[data-stamp-del]");
       if (delBtn) {
         if (!window.confirm(L("确定删除这枚日戳记录吗？"))) return;
+        closeStampForm();
         const meta = ensureSiteMeta(key);
         meta.stamps = meta.stamps.filter((x) => x.id !== delBtn.dataset.stampDel);
         meta.updated_at = nowIso();
@@ -5165,24 +5257,184 @@ function bindStampSection(site) {
   }
 }
 
-function bindOrgBody(site) {
-  const input = $("#orgBodyInput");
-  if (!input) return;
-  const saveBtn = $("#orgBodySaveBtn");
-  const save = () => {
-    const key = siteKeyOf(site);
-    const value = input.value.trim();
-    const meta = ensureSiteMeta(key);
-    meta.org_body = value;
-    meta.updated_at = nowIso();
-    if (!value && !meta.stamps.length) delete state.siteMeta[key];
-    persistSiteMeta();
-    refreshFavUI();
-    showSnackbar(L("已保存机构主体"));
+function renderBasicInfoGridHtml(site, meta, manual) {
+  const status = manual ? null : siteStatusInfo(site);
+  return `<div class="info-grid">
+    <div class="info-item full">
+      <div class="k">${esc(L("地址"))}</div>
+      <div class="v">${esc(site.address || "—")}</div>
+    </div>
+    <div class="info-item">
+      <div class="k">${esc(L("省 / 市 / 县"))}</div>
+      <div class="v">${esc(site.province || "—")} · ${esc(site.cities || "—")} · ${esc(site.county || "—")}</div>
+    </div>
+    <div class="info-item">
+      <div class="k">${esc(L("电话 / 邮编"))}</div>
+      <div class="v">${esc(site.phone || "—")} · ${esc(site.zipcode || "—")}</div>
+    </div>
+    <div class="info-item full">
+      <div class="k">${esc(L("机构主体"))}</div>
+      <div class="v">${esc(meta.org_body || "—")}</div>
+    </div>
+    ${manual ? `
+    <div class="info-item">
+      <div class="k">${esc(L("营业状态"))}</div>
+      <div class="v">${esc(manualStatusLabel(site))}</div>
+    </div>` : `
+    <div class="info-item">
+      <div class="k">${esc(L("营业日"))}</div>
+      <div class="v">${esc(localizeBusinessDays(site.business_days) || "—")}</div>
+    </div>
+    <div class="info-item">
+      <div class="k">${esc(L("营业状态"))}</div>
+      <div class="v" title="${esc(status.title || "")}">${esc(status.label)}</div>
+    </div>
+    <div class="info-item">
+      <div class="k">${esc(L("暂停营业开始日期"))}</div>
+      <div class="v">${esc(site.ztstop || "—")}</div>
+    </div>
+    <div class="info-item">
+      <div class="k">${esc(L("恢复营业日期"))}</div>
+      <div class="v">${esc(site.hfstart || "—")}</div>
+    </div>`}
+  </div>`;
+}
+
+function renderBasicInfoEditHtml(site, meta, manual) {
+  const hasOverrides = !manual && Object.keys(meta.overrides || {}).length > 0;
+  return `<div class="basic-edit-form">
+    <div class="form-grid">
+      <div class="form-field full">
+        <label for="basicAddress">${esc(L("地址"))}</label>
+        <input class="form-input" id="basicAddress" type="text" maxlength="120" value="${esc(site.address || "")}" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="basicPhone">${esc(L("电话"))}</label>
+        <input class="form-input" id="basicPhone" type="text" maxlength="30" value="${esc(site.phone || "")}" autocomplete="off">
+      </div>
+      <div class="form-field">
+        <label for="basicZipcode">${esc(L("邮编"))}</label>
+        <input class="form-input" id="basicZipcode" type="text" maxlength="12" value="${esc(site.zipcode || "")}" autocomplete="off">
+      </div>
+      ${manual ? "" : `<div class="form-field full">
+        <label for="basicBusinessDays">${esc(L("营业日"))}</label>
+        <input class="form-input" id="basicBusinessDays" type="text" maxlength="200" value="${esc(site.business_days || "")}" autocomplete="off">
+      </div>`}
+      <div class="form-field full">
+        <label for="basicOrgBody">${esc(L("机构主体"))}</label>
+        <input class="form-input" id="basicOrgBody" type="text" maxlength="80" placeholder="${esc(L("例如：XX市邮政分公司"))}" value="${esc(meta.org_body || "")}" autocomplete="off">
+      </div>
+    </div>
+    <div class="stamp-form-actions basic-form-actions">
+      ${hasOverrides ? `<button class="btn btn-text ripple" type="button" id="basicResetBtn">${esc(L("恢复为同步数据"))}</button>` : ""}
+      <span class="basic-form-spacer"></span>
+      <button class="btn btn-text ripple" type="button" id="basicCancelBtn">${esc(L("取消"))}</button>
+      <button class="btn btn-contained ripple" type="button" id="basicSaveBtn">${esc(L("保存"))}</button>
+    </div>
+  </div>`;
+}
+
+function reopenSiteModal(site, manual, missing) {
+  const body = $("#modalBody");
+  const scrollTop = body ? body.scrollTop : 0;
+  const target = manual ? manualSiteView(state.manualSites[site.id]) : site;
+  if (!target) return;
+  openSiteModalForSite(target, state.modalIndex, missing);
+  const nextBody = $("#modalBody");
+  if (nextBody) nextBody.scrollTop = scrollTop;
+}
+
+function bindBasicInfoEditor(site, meta, missing, manual) {
+  const key = siteKeyOf(site);
+  const editBtn = $("#editBasicBtn");
+  if (!editBtn) return;
+  const actions = $("#basicActions");
+  const showGrid = () => {
+    const box = $("#basicInfoBox");
+    if (box) box.innerHTML = renderBasicInfoGridHtml(applySiteOverrides(site), meta, manual);
+    if (actions) actions.hidden = false;
   };
-  if (saveBtn) saveBtn.addEventListener("click", save);
-  input.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") { event.preventDefault(); save(); }
+
+  editBtn.addEventListener("click", () => {
+    const box = $("#basicInfoBox");
+    if (!box) return;
+    box.innerHTML = renderBasicInfoEditHtml(applySiteOverrides(site), meta, manual);
+    if (actions) actions.hidden = true;
+
+    const saveBtn = $("#basicSaveBtn");
+    if (saveBtn) {
+      saveBtn.addEventListener("click", () => {
+        const address = $("#basicAddress").value.trim();
+        const phone = $("#basicPhone").value.trim();
+        const zipcode = $("#basicZipcode").value.trim();
+        const businessDays = manual ? "" : $("#basicBusinessDays").value.trim();
+        const orgBody = $("#basicOrgBody").value.trim();
+
+        if (manual) {
+          const rec = state.manualSites[site.id];
+          if (rec) {
+            Object.assign(rec, { address, phone, zipcode, updated_at: nowIso() });
+            persistManualSites();
+            const fav = state.favorites[key];
+            if (fav) {
+              fav.site = Object.assign({}, fav.site || {}, snapshotSite(manualSiteView(rec)));
+              persistFavorites();
+            }
+          }
+          const m = ensureSiteMeta(key);
+          m.org_body = orgBody;
+          m.updated_at = nowIso();
+          const hasOv = Boolean(m.overrides && Object.keys(m.overrides).length);
+          if (!m.org_body && !(m.stamps || []).length && !hasOv) delete state.siteMeta[key];
+          persistSiteMeta();
+        } else {
+          const values = { address, phone, zipcode, business_days: businessDays };
+          const overrides = {};
+          BASIC_EDIT_FIELDS.forEach((field) => {
+            if (values[field] !== String(site[field] || "")) overrides[field] = values[field];
+          });
+          const m = ensureSiteMeta(key);
+          m.org_body = orgBody;
+          if (Object.keys(overrides).length) m.overrides = overrides;
+          else delete m.overrides;
+          m.updated_at = nowIso();
+          if (!m.org_body && !(m.stamps || []).length && !Object.keys(overrides).length) delete state.siteMeta[key];
+          persistSiteMeta();
+          const fav = state.favorites[key];
+          if (fav) {
+            fav.site = Object.assign({}, fav.site || {}, snapshotSite(applySiteOverrides(site, key)));
+            persistFavorites();
+          }
+        }
+        refreshFavUI();
+        reopenSiteModal(site, manual, missing);
+        showSnackbar(L("已保存基本信息"));
+      });
+    }
+
+    const cancelBtn = $("#basicCancelBtn");
+    if (cancelBtn) cancelBtn.addEventListener("click", showGrid);
+
+    const resetBtn = $("#basicResetBtn");
+    if (resetBtn) {
+      resetBtn.addEventListener("click", () => {
+        const m = state.siteMeta[key];
+        if (m) {
+          delete m.overrides;
+          m.updated_at = nowIso();
+          if (!m.org_body && !(m.stamps || []).length) delete state.siteMeta[key];
+          persistSiteMeta();
+        }
+        const fav = state.favorites[key];
+        if (fav) {
+          fav.site = Object.assign({}, fav.site || {}, snapshotSite(site));
+          persistFavorites();
+        }
+        refreshFavUI();
+        reopenSiteModal(site, manual, missing);
+        showSnackbar(L("已恢复为同步数据"));
+      });
+    }
   });
 }
 
@@ -5374,56 +5626,15 @@ function openSiteModalForSite(site, index, missing) {
 
     <div class="modal-section">
       <h4>${esc(L("基本信息"))}</h4>
-      <div class="info-grid">
-        <div class="info-item full">
-          <div class="k">${esc(L("地址"))}</div>
-          <div class="v">${esc(site.address || "—")}</div>
-        </div>
-        <div class="info-item">
-          <div class="k">${esc(L("省 / 市 / 县"))}</div>
-          <div class="v">${esc(site.province || "—")} · ${esc(site.cities || "—")} · ${esc(site.county || "—")}</div>
-        </div>
-        <div class="info-item">
-          <div class="k">${esc(L("电话 / 邮编"))}</div>
-          <div class="v">${esc(site.phone || "—")} · ${esc(site.zipcode || "—")}</div>
-        </div>
-        ${manual ? `
-        <div class="info-item">
-          <div class="k">${esc(L("营业状态"))}</div>
-          <div class="v">${esc(manualStatusLabel(site))}</div>
-        </div>` : `
-        <div class="info-item">
-          <div class="k">${esc(L("营业日"))}</div>
-          <div class="v">${esc(localizeBusinessDays(site.business_days) || "—")}</div>
-        </div>
-        <div class="info-item">
-          <div class="k">${esc(L("营业状态"))}</div>
-          <div class="v" title="${esc(status.title || "")}">${esc(status.label)}</div>
-        </div>
-        <div class="info-item">
-          <div class="k">${esc(L("暂停营业开始日期"))}</div>
-          <div class="v">${esc(site.ztstop || "—")}</div>
-        </div>
-        <div class="info-item">
-          <div class="k">${esc(L("恢复营业日期"))}</div>
-          <div class="v">${esc(site.hfstart || "—")}</div>
-        </div>`}
-      </div>
-      ${manual ? `<div class="manual-actions">
-        <button class="btn btn-outlined ripple" type="button" id="editManualBtn">${esc(L("编辑网点信息"))}</button>
-        <button class="btn btn-text ripple" type="button" id="deleteManualBtn">${esc(L("删除手动网点"))}</button>
-      </div>` : ""}
-    </div>
-
-    <div class="modal-section">
-      <h4>${esc(L("机构主体"))}</h4>
-      <div class="meta-input-row">
-        <input class="meta-input" id="orgBodyInput" type="text" maxlength="80" placeholder="${esc(L("例如：XX市邮政分公司"))}" value="${esc(meta.org_body || "")}">
-        <button class="btn btn-outlined ripple" type="button" id="orgBodySaveBtn">${esc(L("保存"))}</button>
+      <div id="basicInfoBox">${renderBasicInfoGridHtml(applySiteOverrides(site), meta, manual)}</div>
+      <div class="manual-actions" id="basicActions">
+        <button class="btn btn-outlined ripple" type="button" id="editBasicBtn">${esc(L("编辑基本信息"))}</button>
+        ${manual ? `<button class="btn btn-outlined ripple" type="button" id="editManualBtn">${esc(L("编辑网点信息"))}</button>
+        <button class="btn btn-text ripple" type="button" id="deleteManualBtn">${esc(L("删除手动网点"))}</button>` : ""}
       </div>
     </div>
 
-    <div class="modal-section">
+    <div class="modal-section" id="stampSection">
       <h4>${esc(L("日戳"))}<span class="modal-count" id="stampCountBadge">${esc(L("共 {n} 枚", { n: getSiteStamps(key).length }))}</span></h4>
       <div id="stampList">${renderStampListHtml(key)}</div>
       <div class="stamp-add-row">
@@ -5448,7 +5659,7 @@ function openSiteModalForSite(site, index, missing) {
     </div>`}`;
 
   bindFavEditor(site);
-  bindOrgBody(site);
+  bindBasicInfoEditor(site, meta, missing, manual);
   bindStampSection(site);
 
   if (manual) {
@@ -5868,9 +6079,10 @@ function buildFavoritesExportPayload() {
     const m = state.siteMeta[key];
     if (!m) return;
     const stamps = Array.isArray(m.stamps) ? m.stamps.map(normalizeStamp) : [];
+    const overrides = normalizeSiteOverrides(m.overrides);
     stampCount += stamps.length;
-    if (m.org_body || stamps.length) {
-      siteMeta[key] = { org_body: m.org_body || "", stamps, updated_at: m.updated_at || nowIso() };
+    if (m.org_body || stamps.length || Object.keys(overrides).length) {
+      siteMeta[key] = { org_body: m.org_body || "", overrides, stamps, updated_at: m.updated_at || nowIso() };
     }
   });
 
@@ -5981,11 +6193,12 @@ function importFavoritesData(data) {
       const existing = state.siteMeta[key];
       const merged = normalizeSiteMeta({
         org_body: raw.org_body !== undefined ? raw.org_body : (existing ? existing.org_body : ""),
+        overrides: raw.overrides !== undefined ? raw.overrides : (existing ? existing.overrides : {}),
         stamps: Array.isArray(raw.stamps) ? raw.stamps : (existing ? existing.stamps : []),
         updated_at: raw.updated_at || nowIso(),
       });
       metaCount += 1;
-      if (merged.org_body || merged.stamps.length) state.siteMeta[key] = merged;
+      if (merged.org_body || merged.stamps.length || Object.keys(merged.overrides || {}).length) state.siteMeta[key] = merged;
       else delete state.siteMeta[key];
     });
   }
