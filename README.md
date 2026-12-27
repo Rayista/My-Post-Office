@@ -3,7 +3,6 @@
 <div align="center">
   <h1>我的邮电局 · My Post Office</h1>
   <p><strong>网点检索、收藏与邮戳记录的纯静态网页</strong><br>A static site for browsing post offices, tracking visits and recording postmarks.</p>
-
   <p>
     <a href="#zh-cn">简体中文</a> ·
     <a href="#zh-tw">繁體中文</a> ·
@@ -29,12 +28,16 @@
 - **统计与图表**：8 项首页指标（含已盖邮戳总数、已跑邮局总数、已跑邮局占比）；网点总数趋势、每日新增与撤销、累计新增与撤销、跑戳趋势、前往邮局趋势；省份分布可分别查看全部网点、已跑网点、累计新增、累计撤销。
 - **设置**：简体中文、繁體中文、日本語、English（默认跟随浏览器语言并记住选择）；6 套主题色；首页数据栏、图表、省份分布均可独立开关；支持个人数据备份与恢复。
 - **响应式界面**：Material Design 2 风格，适配桌面与手机。
+- **PWA**：可添加到桌面或主屏幕，离线也能打开最近一次加载的数据。
 
 ### 页面与数据文件
 
 | 文件 | 说明 |
 | --- | --- |
 | `index.html` | 单文件页面，包含全部样式与交互逻辑 |
+| `manifest.json` | PWA 应用名称、主题色与图标声明 |
+| `sw.js` | Service Worker：离线缓存页面与静态资源 |
+| `icons/` | 应用图标：192 / 512 / maskable / apple-touch-icon |
 | `data/data.json` | 数据概况、时间线、累计新增/撤销记录与信息变更汇总；页面启动时读取 |
 | `data/sites.json` | 全部网点数据；打开「全部网点」或导出时加载 |
 | `data/changes.json` | 累计信息变更明细；查看变更记录时加载 |
@@ -44,7 +47,7 @@
 ### 更新数据
 
 1. 准备好最新的 `data.json`、`sites.json`、`changes.json`。
-2. 覆盖 `data/` 下的同名文件，`index.html` 不需要修改。
+2. 覆盖 `data/` 下的同名文件，`index.html`、`manifest.json`、`sw.js` 与 `icons/` 不需要修改。
 3. 提交并推送这三个文件，或直接上传覆盖同名文件。
 4. 上传或推送后刷新页面；如浏览器有缓存，可强制刷新。
 
@@ -54,6 +57,9 @@
 .
 ├─ README.md
 ├─ index.html          # 单文件页面（原生 HTML / CSS / JS）
+├─ manifest.json       # PWA 应用清单
+├─ sw.js               # Service Worker 离线缓存
+├─ icons/              # 应用图标（192 / 512 / maskable / apple-touch-icon）
 └─ data/
    ├─ data.json        # 概况、时间线与汇总数据
    ├─ sites.json       # 全部网点数据
@@ -92,12 +98,16 @@
 - **統計與圖表**：8 項首頁指標（含已蓋郵戳總數、已跑郵局總數、已跑郵局佔比）；郵局總數趨勢、每日新增與撤銷、累計新增與撤銷、跑戳趨勢、前往郵局趨勢；省份分布可分開查看全部郵局、已跑郵局、累計新增、累計撤銷。
 - **設定**：简体中文、繁體中文、日本語、English（預設跟隨瀏覽器語言並記住選擇）；6 套主題色；首頁資料欄、圖表、省份分布皆可獨立開關；支援個人資料備份與還原。
 - **響應式介面**：Material Design 2 風格，適配桌面與手機。
+- **PWA**：可加入桌面或主畫面，離線也能開啟最近一次載入的資料。
 
 ### 頁面與資料檔案
 
 | 檔案 | 說明 |
 | --- | --- |
 | `index.html` | 單一檔案頁面，包含全部樣式與互動邏輯 |
+| `manifest.json` | PWA 應用名稱、主題色與圖示宣告 |
+| `sw.js` | Service Worker：離線快取頁面與靜態資源 |
+| `icons/` | 應用圖示：192 / 512 / maskable / apple-touch-icon |
 | `data/data.json` | 資料概況、時間線、累計新增/撤銷紀錄與資訊變更彙總；頁面啟動時讀取 |
 | `data/sites.json` | 全部郵局資料；開啟「全部郵局」或匯出時載入 |
 | `data/changes.json` | 累計資訊變更明細；查看變更紀錄時載入 |
@@ -107,7 +117,7 @@
 ### 更新資料
 
 1. 準備好最新的 `data.json`、`sites.json`、`changes.json`。
-2. 覆蓋 `data/` 下的同名檔案，`index.html` 不需要修改。
+2. 覆蓋 `data/` 下的同名檔案，`index.html`、`manifest.json`、`sw.js` 與 `icons/` 不需要修改。
 3. 提交並推送這三個檔案，或直接上傳覆蓋同名檔案。
 4. 上傳或推送後重新整理頁面；若瀏覽器有快取，可強制重新整理。
 
@@ -117,6 +127,9 @@
 .
 ├─ README.md
 ├─ index.html          # 單一檔案頁面（原生 HTML / CSS / JS）
+├─ manifest.json       # PWA 應用清單
+├─ sw.js               # Service Worker 離線快取
+├─ icons/              # 應用圖示（192 / 512 / maskable / apple-touch-icon）
 └─ data/
    ├─ data.json        # 概況、時間線與彙總資料
    ├─ sites.json       # 全部郵局資料
@@ -155,12 +168,16 @@
 - **統計とグラフ**：ホームの指標 8 項目（押印したスタンプ総数、訪問済み郵便局数、訪問済み割合を含む）、郵便局数の推移、日次の新設・廃止、累計新設・廃止、スタンプ押印の推移、訪問の推移。省別分布はすべての郵便局 / 訪問済み / 累計新設 / 累計廃止を個別に表示できます。
 - **設定**：简体中文、繁體中文、日本語、English（既定はブラウザ言語に従い、選択を記憶）；テーマカラー 6 種；ホームの統計・グラフ・省別分布を個別に表示切替可能；個人データのバックアップと復元に対応。
 - **レスポンシブ**：Material Design 2 スタイルで、PC とスマートフォンに対応。
+- **PWA**：デスクトップやホーム画面に追加可能。オフラインでも直近に読み込んだデータを表示できます。
 
 ### ページとデータファイル
 
 | ファイル | 説明 |
 | --- | --- |
 | `index.html` | 単一ファイルのページ。スタイルと動作をすべて含む |
+| `manifest.json` | PWA のアプリ名、テーマカラー、アイコン定義 |
+| `sw.js` | Service Worker：ページと静的アセットのオフラインキャッシュ |
+| `icons/` | アプリアイコン：192 / 512 / maskable / apple-touch-icon |
 | `data/data.json` | 概要、タイムライン、累計新設/廃止、変更集計。ページ起動時に読み込む |
 | `data/sites.json` | すべての郵便局データ。「すべての郵便局」を開くときやエクスポート時に読み込む |
 | `data/changes.json` | 累計情報変更の明細。変更履歴を表示するときに読み込む |
@@ -170,7 +187,7 @@
 ### データの更新
 
 1. 最新の `data.json`、`sites.json`、`changes.json` を用意します。
-2. `data/` にある同名ファイルを上書きします。`index.html` の変更は不要です。
+2. `data/` にある同名ファイルを上書きします。`index.html`、`manifest.json`、`sw.js`、`icons/` の変更は不要です。
 3. 3 つのファイルをコミットしてプッシュするか、同名ファイルを直接アップロードして上書きします。
 4. アップロードまたはプッシュ後、ページを再読み込みします。キャッシュが残る場合はスーパーリロードしてください。
 
@@ -180,6 +197,9 @@
 .
 ├─ README.md
 ├─ index.html          # 単一ファイルのページ（素の HTML / CSS / JS）
+├─ manifest.json       # PWA マニフェスト
+├─ sw.js               # Service Worker によるオフラインキャッシュ
+├─ icons/              # アプリアイコン（192 / 512 / maskable / apple-touch-icon）
 └─ data/
    ├─ data.json        # 概要、タイムライン、集計データ
    ├─ sites.json       # すべての郵便局データ
@@ -218,12 +238,16 @@
 - **Stats and charts**: eight dashboard metrics, including postmarks collected, offices visited, and visit coverage; office count trend, daily additions/removals, cumulative additions/removals, postmark trend, and visit trend; province distribution split into all offices, visited, total added, and total removed.
 - **Settings**: Simplified Chinese, Traditional Chinese, Japanese, English (defaults to browser language and remembers the choice); six theme colors; independent toggles for dashboard stats, charts, and province panels; personal data backup and restore.
 - **Responsive UI**: Material Design 2 styling for desktop and mobile.
+- **PWA**: installable to the desktop or home screen, and opens with the most recently loaded data even offline.
 
 ### Page and data files
 
 | File | Description |
 | --- | --- |
 | `index.html` | Single-file page containing all styles and interaction logic |
+| `manifest.json` | PWA app name, theme color, and icon declarations |
+| `sw.js` | Service Worker: offline cache for the page and static assets |
+| `icons/` | App icons: 192 / 512 / maskable / apple-touch-icon |
 | `data/data.json` | Summary, timeline, added/removed records, and change aggregate; loaded on startup |
 | `data/sites.json` | All office data; loaded when opening All offices or exporting |
 | `data/changes.json` | Cumulative change details; loaded when viewing change history |
@@ -233,7 +257,7 @@ Place the three data files in the `data/` directory and keep their filenames unc
 ### Updating data
 
 1. Prepare the latest `data.json`, `sites.json`, and `changes.json`.
-2. Overwrite the same-named files under `data/`. `index.html` does not need to change.
+2. Overwrite the same-named files under `data/`. `index.html`, `manifest.json`, `sw.js`, and `icons/` do not need to change.
 3. Commit and push the three files, or upload and overwrite them directly.
 4. Reload the page after uploading or pushing. Hard-refresh if the browser has cached old data.
 
@@ -243,6 +267,9 @@ Place the three data files in the `data/` directory and keep their filenames unc
 .
 ├─ README.md
 ├─ index.html          # single-file page (vanilla HTML / CSS / JS)
+├─ manifest.json       # PWA manifest
+├─ sw.js               # Service Worker offline cache
+├─ icons/              # app icons (192 / 512 / maskable / apple-touch-icon)
 └─ data/
    ├─ data.json        # summary, timeline and aggregate data
    ├─ sites.json       # all office data
