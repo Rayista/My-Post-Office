@@ -635,6 +635,26 @@ tbody tr.row-link:focus{outline:2px solid var(--mdc-theme-primary);outline-offse
 .settings-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .status-note{font-size:12px;color:var(--mdc-text-medium)}
 
+/* ---------- danger zone / delete personal data ---------- */
+.danger-zone{margin-top:20px;padding:14px 14px 12px;border:1px solid rgba(179,38,30,.28);border-radius:4px;background:rgba(179,38,30,.045)}
+.danger-zone-title{font-size:11px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:#b3261e;margin-bottom:6px}
+.danger-zone-desc{font-size:12px;line-height:1.7;color:var(--mdc-text-medium);margin-bottom:10px}
+.btn-danger-outline{border:1px solid rgba(179,38,30,.5);background:var(--mdc-theme-surface);color:#b3261e}
+.btn-danger-outline:hover{background:rgba(179,38,30,.06);border-color:#b3261e}
+.btn-danger{background:#b3261e;color:#fff;box-shadow:var(--elev-2)}
+.btn-danger:hover:not(:disabled){background:#8c1d18}
+.btn-danger:disabled{background:rgba(0,0,0,.12);color:rgba(0,0,0,.38);box-shadow:none;cursor:not-allowed}
+.danger-modal{z-index:140}
+.danger-dialog{max-width:520px}
+.danger-content{padding:26px 24px 8px;overflow-y:auto}
+.danger-icon{width:48px;height:48px;border-radius:50%;background:rgba(179,38,30,.12);color:#b3261e;display:flex;align-items:center;justify-content:center;margin-bottom:14px}
+.danger-content h3{margin:0 0 10px;font-size:20px;font-weight:500;line-height:1.35;color:var(--mdc-text-high)}
+.danger-content p{margin:0;font-size:13.5px;line-height:1.75;color:var(--mdc-text-high)}
+.danger-count{margin-top:16px;padding:10px 12px;border-radius:4px;background:rgba(179,38,30,.08);color:#8c1d18;font-size:12.5px;font-weight:500;line-height:1.5;font-variant-numeric:tabular-nums}
+.danger-count.ready{background:var(--mdc-primary-tint);color:var(--mdc-theme-primary)}
+.danger-dialog .dialog-actions{padding:12px 16px 14px;gap:8px}
+.danger-dialog .dialog-actions .btn{min-width:96px}
+
 .snackbar{
   position:fixed;left:50%;bottom:24px;z-index:120;transform:translate(-50%,16px);
   background:#323232;color:#fff;padding:12px 16px;border-radius:4px;box-shadow:var(--elev-6);
@@ -868,6 +888,10 @@ footer .dot-sep{margin:0 6px;opacity:.5}
             <label for="mAddress" data-i18n="地址">地址</label>
             <input class="form-input" id="mAddress" type="text" maxlength="120" placeholder="可选" data-i18n-placeholder="可选" autocomplete="off">
           </div>
+          <div class="form-field full">
+            <label for="mOrgBody" data-i18n="机构主体">机构主体</label>
+            <input class="form-input" id="mOrgBody" type="text" maxlength="80" placeholder="例如：XX市邮政分公司" data-i18n-placeholder="例如：XX市邮政分公司" autocomplete="off">
+          </div>
           <div class="form-field manual-add-only">
             <label for="mCategory" data-i18n="收藏分类">收藏分类</label>
             <select class="form-select" id="mCategory">
@@ -901,6 +925,23 @@ footer .dot-sep{margin:0 6px;opacity:.5}
     <div class="settings-body" id="settingsBody"></div>
     <div class="dialog-actions">
       <button class="btn btn-text ripple" type="button" data-settings-close="1" id="settingsDoneBtn" data-i18n="完成">完成</button>
+    </div>
+  </div>
+</div>
+<div class="modal danger-modal" id="dangerModal" hidden>
+  <div class="modal-backdrop" aria-hidden="true"></div>
+  <div class="modal-dialog danger-dialog" role="alertdialog" aria-modal="true" aria-labelledby="dangerTitle" aria-describedby="dangerText">
+    <div class="danger-content">
+      <div class="danger-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></svg>
+      </div>
+      <h3 id="dangerTitle"></h3>
+      <p id="dangerText"></p>
+      <div class="danger-count" id="dangerCount" role="status" aria-live="polite"></div>
+    </div>
+    <div class="dialog-actions">
+      <button class="btn btn-text ripple" type="button" id="dangerCancelBtn">取消</button>
+      <button class="btn btn-danger ripple" type="button" id="dangerConfirmBtn" disabled></button>
     </div>
   </div>
 </div>
@@ -1287,6 +1328,24 @@ const I18N = {
     "红色": "紅色",
     "彩色": "彩色",
     "其他颜色": "其他顏色",
+    "危险操作": "危險操作",
+    "删除个人资料": "刪除個人資料",
+    "删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。公开网点数据与语言、主题等设置不受影响。": "刪除本機瀏覽器中的全部個人資料：收藏、手動郵局、機構主體、日戳與基本資訊修改。公開郵局資料與語言、主題等設定不受影響。",
+    "第 1 次确认：删除个人资料": "第 1 次確認：刪除個人資料",
+    "将永久删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。此操作无法撤销。": "將永久刪除本機瀏覽器中的全部個人資料：收藏、手動郵局、機構主體、日戳與基本資訊修改。此操作無法復原。",
+    "我已知晓，继续": "我已知曉，繼續",
+    "第 2 次确认：无法恢复": "第 2 次確認：無法復原",
+    "删除后无法从服务器恢复，也无法通过重新导入找回。建议先取消并导出个人数据备份。": "刪除後無法從伺服器復原，也無法透過重新匯入找回。建議先取消並匯出個人資料備份。",
+    "我已备份，继续": "我已備份，繼續",
+    "第 3 次确认：立即清空": "第 3 次確認：立即清空",
+    "点击红色按钮后将立即清空本机浏览器中的全部个人资料，页面仅保留公开网点数据和当前设置。": "點擊紅色按鈕後將立即清空本機瀏覽器中的全部個人資料，頁面僅保留公開郵局資料和目前設定。",
+    "确认删除全部个人资料": "確認刪除全部個人資料",
+    "请仔细阅读以上警告，{n} 秒后才能继续": "請仔細閱讀以上警告，{n} 秒後才能繼續",
+    "请等待 {n} 秒": "請等待 {n} 秒",
+    "阅读完成，可以继续": "閱讀完成，可以繼續",
+    "已取消删除个人资料": "已取消刪除個人資料",
+    "已删除全部个人资料": "已刪除全部個人資料",
+    "删除个人资料失败：{e}": "刪除個人資料失敗：{e}",
   },
   "en": {
     "金融业务": "Financial services",
@@ -1650,6 +1709,24 @@ const I18N = {
     "红色": "Red",
     "彩色": "Multicolor",
     "其他颜色": "Other color",
+    "危险操作": "Danger zone",
+    "删除个人资料": "Delete personal data",
+    "删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。公开网点数据与语言、主题等设置不受影响。": "Delete all personal data stored in this browser: favorites, manual offices, organization fields, postmarks, and basic-info edits. Public office data and settings such as language and theme are not affected.",
+    "第 1 次确认：删除个人资料": "Confirmation 1 of 3: Delete personal data",
+    "将永久删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。此操作无法撤销。": "This will permanently delete all personal data stored in this browser: favorites, manual offices, organization fields, postmarks, and basic-info edits. This action cannot be undone.",
+    "我已知晓，继续": "I understand, continue",
+    "第 2 次确认：无法恢复": "Confirmation 2 of 3: No recovery",
+    "删除后无法从服务器恢复，也无法通过重新导入找回。建议先取消并导出个人数据备份。": "Deleted data cannot be recovered from the server or restored by importing again. Cancel first and export a personal data backup.",
+    "我已备份，继续": "I have a backup, continue",
+    "第 3 次确认：立即清空": "Confirmation 3 of 3: Erase now",
+    "点击红色按钮后将立即清空本机浏览器中的全部个人资料，页面仅保留公开网点数据和当前设置。": "Pressing the red button will immediately erase all personal data stored in this browser. Only public office data and current settings will remain.",
+    "确认删除全部个人资料": "Delete all personal data",
+    "请仔细阅读以上警告，{n} 秒后才能继续": "Read the warning carefully. You can continue in {n} seconds.",
+    "请等待 {n} 秒": "Please wait {n}s",
+    "阅读完成，可以继续": "You can continue now",
+    "已取消删除个人资料": "Personal data deletion canceled",
+    "已删除全部个人资料": "All personal data deleted",
+    "删除个人资料失败：{e}": "Failed to delete personal data: {e}",
   },
   "ja": {
     "金融业务": "金融業務",
@@ -2013,6 +2090,24 @@ const I18N = {
     "红色": "赤",
     "彩色": "カラー",
     "其他颜色": "その他の色",
+    "危险操作": "危険な操作",
+    "删除个人资料": "個人データを削除",
+    "删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。公开网点数据与语言、主题等设置不受影响。": "このブラウザに保存されたすべての個人データ（お気に入り、手動登録の郵便局、運営主体、郵便局印、基本情報の編集）を削除します。公開郵便局データや言語・テーマなどの設定には影響しません。",
+    "第 1 次确认：删除个人资料": "確認 1/3：個人データを削除",
+    "将永久删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。此操作无法撤销。": "このブラウザに保存されたすべての個人データ（お気に入り、手動登録の郵便局、運営主体、郵便局印、基本情報の編集）を完全に削除します。この操作は取り消せません。",
+    "我已知晓，继续": "理解しました。続行",
+    "第 2 次确认：无法恢复": "確認 2/3：復元できません",
+    "删除后无法从服务器恢复，也无法通过重新导入找回。建议先取消并导出个人数据备份。": "削除後はサーバーから復元できず、再インポートでも取り戻せません。先にキャンセルして個人データをエクスポートしてバックアップすることをお勧めします。",
+    "我已备份，继续": "バックアップ済みです。続行",
+    "第 3 次确认：立即清空": "確認 3/3：今すぐ消去",
+    "点击红色按钮后将立即清空本机浏览器中的全部个人资料，页面仅保留公开网点数据和当前设置。": "赤いボタンを押すと、このブラウザのすべての個人データが直ちに消去されます。公開郵便局データと現在の設定のみが残ります。",
+    "确认删除全部个人资料": "すべての個人データを削除",
+    "请仔细阅读以上警告，{n} 秒后才能继续": "上記の警告をよく読んでください。{n} 秒後に続行できます。",
+    "请等待 {n} 秒": "{n} 秒お待ちください",
+    "阅读完成，可以继续": "確認が完了しました。続行できます",
+    "已取消删除个人资料": "個人データの削除をキャンセルしました",
+    "已删除全部个人资料": "すべての個人データを削除しました",
+    "删除个人资料失败：{e}": "個人データの削除に失敗しました：{e}",
   },
 };
 
@@ -5457,6 +5552,8 @@ function openManualModal(editingSite) {
   $("#mPhone").value = editing ? (editing.phone || "") : "";
   $("#mZipcode").value = editing ? (editing.zipcode || "") : "";
   $("#mAddress").value = editing ? (editing.address || "") : "";
+  const orgInput = $("#mOrgBody");
+  if (orgInput) orgInput.value = editing ? (getSiteMeta("manual:" + editing.id).org_body || "") : "";
   const mStatus = $("#mStatus");
   if (mStatus) mStatus.value = editing ? normalizeManualStatus(editing.status) : "active";
   $("#mCategory").value = "visited";
@@ -5495,6 +5592,15 @@ function saveManualForm() {
     address: $("#mAddress").value.trim(),
     status: normalizeManualStatus($("#mStatus") ? $("#mStatus").value : "active"),
   };
+  const orgBody = $("#mOrgBody") ? $("#mOrgBody").value.trim() : "";
+  const saveOrgBody = (key) => {
+    const m = ensureSiteMeta(key);
+    m.org_body = orgBody;
+    m.updated_at = nowIso();
+    const hasOv = Boolean(m.overrides && Object.keys(m.overrides).length);
+    if (!m.org_body && !(m.stamps || []).length && !hasOv) delete state.siteMeta[key];
+    persistSiteMeta();
+  };
 
   if (state.manualEditingId) {
     const site = state.manualSites[state.manualEditingId];
@@ -5502,6 +5608,7 @@ function saveManualForm() {
     Object.assign(site, fields, { updated_at: nowIso() });
     persistManualSites();
     const key = "manual:" + site.id;
+    saveOrgBody(key);
     const fav = state.favorites[key];
     if (fav) {
       fav.site = Object.assign({}, fav.site || {}, snapshotSite(manualSiteView(site)));
@@ -5535,6 +5642,7 @@ function saveManualForm() {
   });
   state.favorites[key] = fav;
   persistFavorites();
+  saveOrgBody(key);
 
   closeManualModal();
   refreshFavUI();
@@ -5628,9 +5736,10 @@ function openSiteModalForSite(site, index, missing) {
       <h4>${esc(L("基本信息"))}</h4>
       <div id="basicInfoBox">${renderBasicInfoGridHtml(applySiteOverrides(site), meta, manual)}</div>
       <div class="manual-actions" id="basicActions">
-        <button class="btn btn-outlined ripple" type="button" id="editBasicBtn">${esc(L("编辑基本信息"))}</button>
-        ${manual ? `<button class="btn btn-outlined ripple" type="button" id="editManualBtn">${esc(L("编辑网点信息"))}</button>
-        <button class="btn btn-text ripple" type="button" id="deleteManualBtn">${esc(L("删除手动网点"))}</button>` : ""}
+        ${manual
+          ? `<button class="btn btn-outlined ripple" type="button" id="editManualBtn">${esc(L("编辑网点信息"))}</button>
+        <button class="btn btn-text ripple" type="button" id="deleteManualBtn">${esc(L("删除手动网点"))}</button>`
+          : `<button class="btn btn-outlined ripple" type="button" id="editBasicBtn">${esc(L("编辑基本信息"))}</button>`}
       </div>
     </div>
 
@@ -5915,6 +6024,11 @@ function renderSettingsModal() {
         <button class="btn btn-contained ripple" type="button" id="btnImportFav">${esc(L("导入个人数据"))}</button>
         <input type="file" id="importFileInput" accept=".json,application/json" hidden>
       </div>
+      <div class="danger-zone">
+        <div class="danger-zone-title">${esc(L("危险操作"))}</div>
+        <div class="danger-zone-desc">${esc(L("删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。公开网点数据与语言、主题等设置不受影响。"))}</div>
+        <button class="btn btn-danger-outline ripple" type="button" id="btnDeletePersonal">${esc(L("删除个人资料"))}</button>
+      </div>
     </div>`;
 
   bindSettingsBody();
@@ -5955,7 +6069,10 @@ function bindSettingsModal() {
     if (event.target.closest("[data-settings-close]")) closeSettings();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !modal.hidden) closeSettings();
+    if (event.key !== "Escape" || modal.hidden) return;
+    const danger = $("#dangerModal");
+    if (danger && !danger.hidden) return;
+    closeSettings();
   });
 }
 
@@ -6109,6 +6226,128 @@ function buildFavoritesExportPayload() {
   };
 }
 
+function importShortHash(text) {
+  let h = 2166136261;
+  const str = String(text || "");
+  for (let i = 0; i < str.length; i += 1) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return (h >>> 0).toString(36);
+}
+
+function stampSignature(st) {
+  const n = normalizeStamp(st);
+  return [n.type, n.kind, n.kind_other, n.color, n.color_other, n.top, n.bottom, n.place, n.content, n.time].join("\u001f");
+}
+
+function mergeImportNote(existingNote, incomingNote) {
+  const a = String(existingNote || "");
+  const b = String(incomingNote || "");
+  if (!b) return a;
+  if (!a) return b;
+  if (a === b || a.includes(b)) return a;
+  if (b.includes(a)) return b;
+  const seen = new Set();
+  const parts = [];
+  const add = (text) => {
+    String(text || "").split(/[；;]/).map((x) => x.trim()).filter(Boolean).forEach((seg) => {
+      if (!seen.has(seg)) {
+        seen.add(seg);
+        parts.push(seg);
+      }
+    });
+  };
+  add(a);
+  add(b);
+  return parts.join("；");
+}
+
+function mergeImportSiteSnapshot(existingSite, incomingSite) {
+  const base = existingSite && typeof existingSite === "object" ? Object.assign({}, existingSite) : {};
+  const inc = incomingSite && typeof incomingSite === "object" ? incomingSite : {};
+  const strFields = ["province", "cities", "county", "sitename", "sitenameSuffix", "address", "phone", "zipcode",
+    "flagjr", "business_days", "suspension_status", "ztstop", "hfstart"];
+  strFields.forEach((field) => {
+    const cur = base[field] === undefined || base[field] === null ? "" : String(base[field]);
+    const inVal = inc[field] === undefined || inc[field] === null ? "" : String(inc[field]);
+    base[field] = cur || inVal;
+  });
+  const curWeekly = Array.isArray(base.weekly) ? base.weekly.slice(0, 7).map((v) => String(v || "")) : [];
+  const inWeekly = Array.isArray(inc.weekly) ? inc.weekly.slice(0, 7).map((v) => String(v || "")) : [];
+  base.weekly = curWeekly.some(Boolean) ? curWeekly : (inWeekly.some(Boolean) ? inWeekly : curWeekly);
+  return base;
+}
+
+function mergeImportedManualSite(raw, existing) {
+  const normalized = normalizeManualSite(raw);
+  if (!existing) return normalized;
+  const merged = Object.assign({}, existing);
+  let changed = false;
+  ["province", "cities", "county", "sitename", "address", "phone", "zipcode"].forEach((field) => {
+    if (!String(merged[field] || "").trim() && String(normalized[field] || "").trim()) {
+      merged[field] = normalized[field];
+      changed = true;
+    }
+  });
+  // 已有手动网点的营业状态与资料优先保留，后续导入不会覆盖
+  merged.status = normalizeManualStatus(existing.status);
+  merged.__key = "manual:" + merged.id;
+  if (changed) merged.updated_at = nowIso();
+  return merged;
+}
+
+function mergeImportedSiteMeta(key, raw, existing) {
+  const existingMeta = existing ? normalizeSiteMeta(existing) : null;
+  const incomingOrg = raw.org_body !== undefined && raw.org_body !== null ? String(raw.org_body || "") : "";
+  const incomingOverrides = normalizeSiteOverrides(raw.overrides);
+  const incomingStamps = Array.isArray(raw.stamps) ? raw.stamps : [];
+  const stamps = existingMeta ? existingMeta.stamps.map((st) => Object.assign({}, st)) : [];
+  const byId = new Map();
+  stamps.forEach((st) => { if (!byId.has(st.id)) byId.set(st.id, st); });
+  let added = 0;
+  let skipped = 0;
+  const occ = {};
+  incomingStamps.forEach((rawStamp) => {
+    if (!rawStamp || typeof rawStamp !== "object") return;
+    const base = normalizeStamp(rawStamp);
+    const sig = stampSignature(base);
+    const rawId = rawStamp.id !== undefined && rawStamp.id !== null && String(rawStamp.id) ? String(rawStamp.id) : "";
+    let desired;
+    if (rawId) {
+      desired = rawId;
+    } else {
+      const n = occ[sig] || 0;
+      occ[sig] = n + 1;
+      desired = "s_imp_" + importShortHash(key + "\u001f" + sig + "\u001f" + n);
+    }
+    let candidate = desired;
+    let suffix = 0;
+    while (byId.has(candidate) && stampSignature(byId.get(candidate)) !== sig) {
+      suffix += 1;
+      candidate = desired + "_" + importShortHash(sig + "\u001f" + suffix);
+    }
+    if (byId.has(candidate)) {
+      // 相同 id 与相同内容视为已存在，保留原记录（不覆盖手动修改）
+      skipped += 1;
+      return;
+    }
+    base.id = candidate;
+    byId.set(candidate, base);
+    stamps.push(base);
+    added += 1;
+  });
+  const orgBody = (existingMeta && existingMeta.org_body) ? existingMeta.org_body : incomingOrg;
+  const overrides = Object.assign({}, incomingOverrides, (existingMeta && existingMeta.overrides) ? existingMeta.overrides : {});
+  const merged = normalizeSiteMeta({
+    org_body: orgBody,
+    overrides,
+    stamps,
+    updated_at: added > 0 ? nowIso() : (existingMeta ? existingMeta.updated_at : (raw.updated_at || nowIso())),
+  });
+  return { meta: merged, added, skipped };
+}
+
 function importFavoritesData(data) {
   const isArrayInput = Array.isArray(data);
   if (!isArrayInput && data && typeof data !== "object") throw new Error(L("文件格式不正确"));
@@ -6131,74 +6370,83 @@ function importFavoritesData(data) {
   let manualAdded = 0;
   let manualUpdated = 0;
   let metaCount = 0;
+  let stampAdded = 0;
+  let stampSkipped = 0;
 
-  // ---- 手动网点 ----
+  // ---- 手动网点：已有资料优先，仅补充缺失字段 ----
   if (manualList) {
     manualList.forEach((raw) => {
       if (!raw || typeof raw !== "object") return;
       const sitename = String(raw.sitename || "").trim();
       if (!sitename) return;
       const incomingId = raw.id ? String(raw.id) : null;
-      const site = normalizeManualSite(Object.assign({}, raw, incomingId ? { id: incomingId } : {}));
-      if (state.manualSites[site.id]) manualUpdated += 1;
+      const normalizedInput = normalizeManualSite(Object.assign({}, raw, incomingId ? { id: incomingId } : {}));
+      const existing = state.manualSites[normalizedInput.id];
+      if (existing) manualUpdated += 1;
       else manualAdded += 1;
-      state.manualSites[site.id] = site;
+      state.manualSites[normalizedInput.id] = mergeImportedManualSite(normalizedInput, existing);
     });
   }
 
-  // ---- 收藏 ----
+  // ---- 收藏：合并而不是覆盖已有备注、日期与快照 ----
   list.forEach((raw) => {
     if (!raw || typeof raw !== "object") return;
-    const siteIn = raw.site && typeof raw.site === "object" ? raw.site : {};
     let key = raw.key ? String(raw.key) : "";
+    const rawSite = raw.site && typeof raw.site === "object" ? raw.site : {};
     if (!key) {
-      const p = siteIn.province || "";
-      const c = siteIn.cities || "";
-      const ct = siteIn.county || "";
-      const n = siteIn.sitename || "";
+      const p = rawSite.province || "";
+      const c = rawSite.cities || "";
+      const ct = rawSite.county || "";
+      const n = rawSite.sitename || "";
       if (!n) return;
       key = [p, c, ct, n].join("|");
     }
     if (!isManualKey(key) && String(key).split("|").length < 4) return;
-    const rawSite = (raw.site && typeof raw.site === "object") ? raw.site : {};
     const existing = state.favorites[key];
-    let mergedRaw = raw;
-    if (existing && existing.site) {
-      // 导入文件未提供或省略的网点字段，沿用本地已有快照，避免丢失地址等信息
-      const filledSite = Object.assign({}, existing.site);
-      ["province", "cities", "county", "sitename", "sitenameSuffix", "address", "phone", "zipcode",
-        "flagjr", "business_days", "suspension_status", "ztstop", "hfstart", "weekly"].forEach((f) => {
-        if (rawSite[f] !== undefined && rawSite[f] !== null) filledSite[f] = rawSite[f];
-      });
-      mergedRaw = Object.assign({}, raw, { site: filledSite });
-    }
-    let fav = normalizeFavorite(Object.assign({}, mergedRaw, { key }));
+    let incomingSite = rawSite;
     if (isManualKey(key)) {
       const id = key.slice("manual:".length);
       const manual = state.manualSites[id];
       if (manual && (!raw.site || !Object.keys(raw.site).length)) {
+        incomingSite = snapshotSite(manualSiteView(manual));
+      }
+    }
+    const mergedSite = mergeImportSiteSnapshot(existing && existing.site, incomingSite);
+    const fav = normalizeFavorite(Object.assign({}, raw, { key, site: mergedSite }));
+    if (existing) {
+      fav.category = existing.category === "visited" ? "visited" : fav.category;
+      fav.visited_date = existing.visited_date || fav.visited_date;
+      fav.note = mergeImportNote(existing.note, fav.note);
+      fav.created_at = existing.created_at || fav.created_at;
+      const beforeKey = JSON.stringify({ c: existing.category, d: existing.visited_date, n: existing.note, s: existing.site });
+      const afterKey = JSON.stringify({ c: fav.category, d: fav.visited_date, n: fav.note, s: fav.site });
+      fav.updated_at = beforeKey === afterKey ? (existing.updated_at || fav.updated_at) : nowIso();
+      updated += 1;
+    } else {
+      added += 1;
+    }
+    if (isManualKey(key)) {
+      const id = key.slice("manual:".length);
+      const manual = state.manualSites[id];
+      if (manual && (!fav.site || !Object.keys(fav.site).length)) {
         fav.site = snapshotSite(manualSiteView(manual));
       }
     }
-    if (existing) updated += 1;
-    else added += 1;
     state.favorites[fav.key] = fav;
   });
 
-  // ---- 机构主体 / 日戳 ----
+  // ---- 机构主体 / 基本信息修改 / 日戳：合并、按 id 去重 ----
   if (metaIn) {
     Object.keys(metaIn).forEach((key) => {
       const raw = metaIn[key];
       if (!raw || typeof raw !== "object") return;
       const existing = state.siteMeta[key];
-      const merged = normalizeSiteMeta({
-        org_body: raw.org_body !== undefined ? raw.org_body : (existing ? existing.org_body : ""),
-        overrides: raw.overrides !== undefined ? raw.overrides : (existing ? existing.overrides : {}),
-        stamps: Array.isArray(raw.stamps) ? raw.stamps : (existing ? existing.stamps : []),
-        updated_at: raw.updated_at || nowIso(),
-      });
+      const merged = mergeImportedSiteMeta(key, raw, existing);
       metaCount += 1;
-      if (merged.org_body || merged.stamps.length || Object.keys(merged.overrides || {}).length) state.siteMeta[key] = merged;
+      stampAdded += merged.added;
+      stampSkipped += merged.skipped;
+      const item = merged.meta;
+      if (item.org_body || item.stamps.length || Object.keys(item.overrides || {}).length) state.siteMeta[key] = item;
       else delete state.siteMeta[key];
     });
   }
@@ -6234,12 +6482,11 @@ function importFavoritesData(data) {
   }
 
   return {
-    added, updated, manualAdded, manualUpdated, metaCount, settingsApplied,
+    added, updated, manualAdded, manualUpdated, metaCount, settingsApplied, stampAdded, stampSkipped,
     total: Object.keys(state.favorites).length,
     totalManual: Object.keys(state.manualSites).length,
   };
 }
-
 async function exportAllSitesJson() {
   try {
     if (!state.sites) {
@@ -6308,6 +6555,140 @@ function bindDataTools() {
       const file = fileInput.files && fileInput.files[0];
       handleImportFile(file);
     });
+  }
+  const btnDelete = $("#btnDeletePersonal");
+  if (btnDelete) btnDelete.addEventListener("click", confirmDeletePersonalFlow);
+}
+
+/* ---------- 删除个人资料（三重确认，每层强制等待 10 秒） ---------- */
+const DANGER_WAIT_MS = 10000;
+const DELETE_CONFIRM_STEPS = [
+  {
+    title: "第 1 次确认：删除个人资料",
+    body: "将永久删除本机浏览器中的全部个人资料：收藏、手动网点、机构主体、日戳与基本信息修改。此操作无法撤销。",
+    confirm: "我已知晓，继续",
+  },
+  {
+    title: "第 2 次确认：无法恢复",
+    body: "删除后无法从服务器恢复，也无法通过重新导入找回。建议先取消并导出个人数据备份。",
+    confirm: "我已备份，继续",
+  },
+  {
+    title: "第 3 次确认：立即清空",
+    body: "点击红色按钮后将立即清空本机浏览器中的全部个人资料，页面仅保留公开网点数据和当前设置。",
+    confirm: "确认删除全部个人资料",
+  },
+];
+let dangerFlowActive = false;
+
+function showDangerStep(index) {
+  return new Promise((resolve) => {
+    const modal = $("#dangerModal");
+    const titleEl = $("#dangerTitle");
+    const textEl = $("#dangerText");
+    const countEl = $("#dangerCount");
+    const cancelBtn = $("#dangerCancelBtn");
+    const confirmBtn = $("#dangerConfirmBtn");
+    if (!modal || !titleEl || !textEl || !countEl || !cancelBtn || !confirmBtn) {
+      resolve(false);
+      return;
+    }
+    const step = DELETE_CONFIRM_STEPS[index];
+    titleEl.textContent = L(step.title);
+    textEl.textContent = L(step.body);
+    cancelBtn.textContent = L("取消");
+    let timer = null;
+    let done = false;
+    const deadline = Date.now() + DANGER_WAIT_MS;
+    const finish = (ok) => {
+      if (done) return;
+      done = true;
+      if (timer) {
+        clearInterval(timer);
+        timer = null;
+      }
+      cancelBtn.onclick = null;
+      confirmBtn.onclick = null;
+      if (!ok) {
+        modal.hidden = true;
+        const settingsOpen = $("#settingsModal") && !$("#settingsModal").hidden;
+        document.body.style.overflow = settingsOpen ? "hidden" : "";
+      }
+      resolve(ok);
+    };
+    const tick = () => {
+      const left = deadline - Date.now();
+      if (left > 0) {
+        confirmBtn.disabled = true;
+        confirmBtn.textContent = L("请等待 {n} 秒", { n: Math.ceil(left / 1000) });
+        countEl.textContent = L("请仔细阅读以上警告，{n} 秒后才能继续", { n: Math.ceil(left / 1000) });
+        countEl.classList.remove("ready");
+      } else {
+        confirmBtn.disabled = false;
+        confirmBtn.textContent = L(step.confirm);
+        countEl.textContent = L("阅读完成，可以继续");
+        countEl.classList.add("ready");
+        if (timer) {
+          clearInterval(timer);
+          timer = null;
+        }
+      }
+    };
+    cancelBtn.onclick = () => finish(false);
+    confirmBtn.onclick = () => {
+      if (Date.now() < deadline) return;
+      finish(true);
+    };
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+    tick();
+    timer = setInterval(tick, 200);
+  });
+}
+
+function deleteAllPersonalData() {
+  state.favorites = {};
+  state.manualSites = {};
+  state.siteMeta = {};
+  state.regionCache = {};
+  if ($("#modal") && !$("#modal").hidden) closeModal();
+  if ($("#manualModal") && !$("#manualModal").hidden) closeManualModal();
+  let ok = true;
+  try {
+    window.localStorage.removeItem(FAV_STORAGE_KEY);
+    window.localStorage.removeItem(MANUAL_STORAGE_KEY);
+    window.localStorage.removeItem(META_STORAGE_KEY);
+  } catch (err) {
+    ok = false;
+    console.warn("删除个人资料失败", err);
+    showSnackbar(L("删除个人资料失败：{e}", { e: err && err.message ? err.message : L("未知错误") }));
+  }
+  refreshFavUI();
+  renderSettingsModal();
+  return ok;
+}
+
+async function confirmDeletePersonalFlow() {
+  if (dangerFlowActive) return;
+  dangerFlowActive = true;
+  try {
+    for (let i = 0; i < DELETE_CONFIRM_STEPS.length; i += 1) {
+      const ok = await showDangerStep(i);
+      if (!ok) {
+        showSnackbar(L("已取消删除个人资料"));
+        return;
+      }
+    }
+    const deleted = deleteAllPersonalData();
+    if (deleted) showSnackbar(L("已删除全部个人资料"));
+  } finally {
+    const modal = $("#dangerModal");
+    if (modal) modal.hidden = true;
+    dangerFlowActive = false;
+    const settingsOpen = $("#settingsModal") && !$("#settingsModal").hidden;
+    const modalOpen = $("#modal") && !$("#modal").hidden;
+    const manualOpen = $("#manualModal") && !$("#manualModal").hidden;
+    document.body.style.overflow = (settingsOpen || modalOpen || manualOpen) ? "hidden" : "";
   }
 }
 
