@@ -2431,6 +2431,68 @@ function isManualKey(key) {
   return String(key || "").indexOf("manual:") === 0;
 }
 
+function ledgerEventKey(event) {
+  return String((event && event.date) || "") + "\u001f" + String((event && event.type) || "");
+}
+
+function mergeDuplicateLedgerItem(a, b) {
+  const merged = Object.assign({}, a);
+  Object.keys(b).forEach((field) => {
+    if (field === "events" || field === "uid") return;
+    const cur = merged[field];
+    const val = b[field];
+    if ((cur === undefined || cur === null || cur === "") && val !== undefined && val !== null && val !== "") {
+      merged[field] = val;
+    }
+  });
+  ["added_date", "revoked_date", "restored_date"].forEach((field) => {
+    const vals = [a[field], b[field]].filter(Boolean).map(String).sort();
+    if (vals.length) merged[field] = field === "added_date" ? vals[0] : vals[vals.length - 1];
+  });
+  const seen = new Set();
+  const events = [];
+  [...(Array.isArray(a.events) ? a.events : []), ...(Array.isArray(b.events) ? b.events : [])].forEach((event) => {
+    if (!event || typeof event !== "object") return;
+    const key = ledgerEventKey(event);
+    if (seen.has(key)) return;
+    seen.add(key);
+    events.push(event);
+  });
+  merged.events = events;
+  if (!merged.state && b.state) merged.state = b.state;
+  return merged;
+}
+
+function dedupeLedgerRows(rows) {
+  const byKey = new Map();
+  const order = [];
+  (Array.isArray(rows) ? rows : []).forEach((item) => {
+    if (!item || typeof item !== "object") return;
+    const key = siteKeyOf(item);
+    if (!byKey.has(key)) {
+      byKey.set(key, item);
+      order.push(key);
+    } else {
+      byKey.set(key, mergeDuplicateLedgerItem(byKey.get(key), item));
+    }
+  });
+  return order.map((key) => byKey.get(key));
+}
+
+function normalizeSiteData(data) {
+  if (!data || typeof data !== "object") return data;
+  const added = dedupeLedgerRows(Array.isArray(data.added) ? data.added : []);
+  const revoked = dedupeLedgerRows(Array.isArray(data.revoked) ? data.revoked : []);
+  const summary = Object.assign({}, data.summary || {});
+  summary.cumulative_added = added.length;
+  summary.cumulative_revoked = revoked.length;
+  summary.added_active = added.filter((item) => item.state === "active" && !item.revoked_date).length;
+  summary.added_revoked = added.filter((item) => item.state === "revoked").length;
+  summary.revoked_current = revoked.filter((item) => item.state === "revoked").length;
+  summary.revoked_restored = revoked.filter((item) => item.state === "restored").length;
+  return Object.assign({}, data, { added, revoked, summary });
+}
+
 function splitStatus(status) {
   const text = String(status || "正常营业");
   const match = /^(.+?)（(.*?)）$/.exec(text);
@@ -6828,7 +6890,8 @@ async function init() {
     state.favorites = loadFavorites();
     state.manualSites = loadManualSites();
     state.siteMeta = loadSiteMeta();
-    const data = await fetchJson("data/data.json");
+    const rawData = await fetchJson("data/data.json");
+    const data = normalizeSiteData(rawData);
     state.data = data;
 
     (data.added || []).forEach((item) => {
